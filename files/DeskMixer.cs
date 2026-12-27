@@ -28,7 +28,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Desk Mixer")]
 [assembly: AssemblyCompany("xlshot")]
 [assembly: AssemblyDescription("Desk Mixer, https://mixer.xlshot.com")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyVersion("1.8.0.0")]
 
 namespace DeskMixer
 {

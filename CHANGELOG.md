@@ -2,6 +2,9 @@
 
 To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds the app once on Windows, tries it out, and publishes that same file. Everyone's Desk Mixer then offers the update, showing the lines of that section.
 
+## 1.8
+- Check for updates is now in the Menu, on the PC, iPad and phone. It also shows which version you have
+
 ## 1.7
 - Fixed: after one update, the next one said "The download didn't work" until Desk Mixer was closed and opened again
 
