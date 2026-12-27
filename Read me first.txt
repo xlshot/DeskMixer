@@ -6,7 +6,7 @@ Needs Windows 10 or 11. A streaming app, Discord and Voicemeeter
 are all optional.
 
 Extras you can turn on under Menu, Customize: a button to start and stop your stream with a
-timer, Twitch chat, and music controls.
+timer, and Twitch chat.
 
 INSTALL
 1. Right-click the zip and choose Extract All. Don't run Setup from inside the zip.

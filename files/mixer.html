@@ -109,7 +109,7 @@ main>*{min-width:0}
 .strip,.scene{animation:rise .45s backwards cubic-bezier(.2,.8,.3,1)}
 @keyframes rise{from{opacity:0;translate:0 18px}}
 
-@media (max-width:739px){
+@media (max-width:739px) and (min-height:501px),(max-width:739px) and (orientation:portrait),(max-width:739px) and (pointer:fine){
   header{height:112px}
   #sceneList{gap:10px;grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}
   .scene{min-height:58px;flex-direction:row;align-items:center;justify-content:flex-start;padding:8px 12px;font-size:15px;border-radius:13px}
@@ -117,7 +117,7 @@ main>*{min-width:0}
   .scene span{min-width:0}
   #desk{gap:26px}
 }
-@media (min-width:740px){
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){
   #desk{display:flex;flex-wrap:wrap;gap:30px 34px;align-items:flex-start}
   #desk .voice{width:160px;height:var(--tall,476px);grid-template-columns:1fr;grid-template-rows:1fr 1fr;grid-auto-rows:auto}
   .bank{display:flex;flex-wrap:wrap;gap:12px}
@@ -164,7 +164,7 @@ dialog p{margin:0 0 14px}
 .dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--c) 75%,#fff);box-shadow:0 0 9px 2px var(--c);opacity:min(1,var(--m)/40);transition:opacity .12s linear}
 .muted .dot::after{opacity:0}
 .meters .fill{--led:90deg;-webkit-mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px);mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px)}
-@media (min-width:740px){.bank .meters .fill,.bank .meters .level{--led:0deg}}
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){.bank .meters .fill,.bank .meters .level{--led:0deg}}
 
 /* Discord */
 .voice{--c:#8f9bff;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,transparent),transparent 46%),linear-gradient(var(--plate),var(--plate2));box-shadow:inset 0 1px #ffffff1a,0 10px 22px #0007}
@@ -220,8 +220,8 @@ dialog p{margin:0 0 14px}
 #chatNew{position:absolute;left:50%;bottom:12px;translate:-50% 0;min-height:44px;white-space:nowrap}
 #chatForm{margin:auto 0;display:grid;gap:8px}#chatForm .field{margin:0}#chatForm .field input{font-size:16px}
 .chat .note{margin:0}
-@media (max-width:739px){#desk .chat,.chat{height:min(420px,60vh)}}
-@media (min-width:740px){#desk .voice.chat{width:300px}.short #desk .voice.chat{width:280px;padding:10px}}
+@media (max-width:739px) and (min-height:501px),(max-width:739px) and (orientation:portrait),(max-width:739px) and (pointer:fine){#desk .chat,.chat{height:min(420px,60vh)}}
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){#desk .voice.chat{width:300px}.short #desk .voice.chat{width:280px;padding:10px}}
 
 /* Music */
 .music{--c:#ffc861;grid-template-columns:1fr 1fr 1fr}
@@ -229,13 +229,13 @@ dialog p{margin:0 0 14px}
 #song b,#song span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 #song b{font-weight:600;font-size:16px}#song span{font-size:14px;color:var(--soft);-webkit-line-clamp:1}
 .music .key{min-height:64px}#mBack{order:1}#mPlay{order:2}#mNext{order:3}
-@media (min-width:740px){
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){
   #desk .music{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)}#desk .music .key{min-height:0;order:0}#mPlay{grid-column:1/-1}
   .tight #song b{font-size:14px;-webkit-line-clamp:1}.tight #song span{font-size:13px}
 }
 
 /* Discord and Music next to each other share one column: fit() decides when, and sets where the lower one goes */
-@media (min-width:740px){
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){
   #desk>.stackLow{margin:var(--low) 0 0 var(--back)}#desk>.stackLow>.head{display:none}
   #desk .stacked .voice{padding:8px;gap:7px}#desk .stacked .key{min-height:0;border-radius:11px;gap:5px;font-size:15px}#desk .stacked .key svg{width:26px;height:26px}
   #desk #secDiscord.stacked .voice{height:calc((var(--tall) - 8px)*.4)}#desk #secMusic.stacked .voice{height:calc((var(--tall) - 8px)*.6);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
@@ -259,7 +259,7 @@ dialog p{margin:0 0 14px}
 .talk .key.wait{border-color:var(--c);animation:waiting .7s infinite alternate}
 @keyframes waiting{to{border-color:#3a4149}}
 #talkMics{display:grid;gap:8px;margin-bottom:16px}#talkMics button{min-height:48px;text-align:left}
-@media (min-width:740px){#desk .talk{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}#desk .talk .key{min-height:0}}
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){#desk .talk{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}#desk .talk .key{min-height:0}}
 
 /* Fit: when the screen is short, the scene keys slim down and the faders take the height that is left */
 .short header{height:62px;padding-bottom:8px}.short h1{font-size:28px}
@@ -269,7 +269,7 @@ dialog p{margin:0 0 14px}
 .short .scene{min-height:66px;flex-direction:row;align-items:center;justify-content:flex-start;padding:6px 13px;font-size:15px;border-radius:13px;box-shadow:inset 0 1px #ffffff24,inset 0 -8px 14px #0006,0 3px 0 #07080a,0 6px 12px #0009}
 .short .scene[aria-pressed=true]{transform:translateY(2px);box-shadow:inset 0 1px #ffd9d4,0 1px 0 #5c0d08,0 0 16px #ff3b3088}
 .short .scene svg{width:23px;height:23px;flex:none}.short .scene span{min-width:0}
-@media (min-width:740px){
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){
   .short #desk{gap:14px 20px}
   .short .bank{gap:10px}
   .short .bank .strip,.short .bank .empty{width:118px}
@@ -291,7 +291,7 @@ dialog p{margin:0 0 14px}
 .turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #turnBack,#turnOn{right:0}#turnBack{margin-top:-101px}#turnOn{margin-top:-5px}
 .turn{width:44px}
-@media (min-width:740px){
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){
   body:not(.edit) #others{display:none}
   body:not(.edit) #desk{flex-wrap:nowrap;overflow:hidden;margin:0 -16px;padding:0 16px 14px}
   body:not(.edit) #desk>section{flex:none}
@@ -354,9 +354,27 @@ html.swipe .turn{display:none}
 .app #fixBox{margin-top:50px;max-height:calc(100dvh - 60px)}
 header .acts{flex-wrap:nowrap}header .plain{white-space:nowrap}header h1{white-space:nowrap}
 @media (max-width:1000px){header .acts{gap:8px}header .plain{padding:0 11px;font-size:15px}}
-@media (max-width:739px){header{height:auto;min-height:112px;padding-top:max(14px,env(safe-area-inset-top))}header .acts{flex-wrap:wrap}}
+@media (max-width:739px) and (min-height:501px),(max-width:739px) and (orientation:portrait),(max-width:739px) and (pointer:fine){header{height:auto;min-height:112px;padding-top:max(14px,env(safe-area-inset-top))}header .acts{flex-wrap:wrap}}
 @media (max-width:480px){.pair{grid-template-columns:1fr}}
 @media (max-height:740px){#fixBox{padding:14px 18px}#fixBox ul{gap:4px;margin-bottom:9px}#fixRun{min-height:46px;margin-bottom:9px}#fixBox .field,#fixVm,#fixAutoRow,.pair{margin-bottom:7px}#fixAutoRow{min-height:36px}}
+
+/* A phone on its side: the iPad's desk, made to fit. "bar": so little height that the scenes move up beside the menu. */
+.flat header{height:52px;padding-bottom:4px}.flat h1{font-size:23px}.flat .bar{align-items:center}.flat header .plain{padding:0 11px;font-size:15px}.flat #ribbon{opacity:.5}
+.mini{--t:30px}.mini main{gap:6px}.mini #scenes .head{display:none}
+.mini .scene{min-height:44px;padding:4px 12px;gap:8px;font-size:14px}.mini .scene svg{width:20px;height:20px}
+.mini #desk{gap:8px 12px;padding-bottom:6px!important}.mini #desk .head{min-height:18px;margin-bottom:3px}.mini #desk h2{font-size:13px;line-height:18px;white-space:nowrap}
+.mini .bank{gap:8px}.mini .bank .strip{gap:4px;padding:7px 6px 8px;border-radius:13px}
+.mini .bank .who{gap:2px}.mini .bank .ico{width:26px;height:26px;border-radius:8px}.mini .bank .ico img{width:19px;height:19px}.mini .bank .ico svg{width:16px;height:16px}
+.mini .bank .label{height:17px}.mini .bank .sub{display:none}.mini .bank .name{font-size:13px;line-height:17px;-webkit-line-clamp:1;overflow-wrap:normal;word-break:break-all}
+.mini .bank .pct{font-size:18px}.mini .bank .mute{min-height:40px;font-size:15px}
+.mini .bank .cap{height:30px;width:54px;background:linear-gradient(transparent 13px,var(--c) 13px 17px,transparent 17px),linear-gradient(#fbfaf7,#b9bbbd 30%,#8d9195 48%,#8d9195 52%,#b9bbbd 70%,#f4f3ef)}
+.mini #desk .voice{width:128px;padding:8px;gap:7px}.mini #desk .voice.chat{width:270px;padding:8px}.mini .key svg{width:22px;height:22px}.mini #desk .talk .key{font-size:14px;gap:3px}
+.mini #desk .stacked .voice{padding:6px;gap:5px}.mini #desk .stacked .key svg{width:20px;height:20px}
+.mini.bar header{position:absolute;z-index:5;top:0;right:max(16px,env(safe-area-inset-right));width:auto;margin:0;padding:0}.mini.bar h1,.mini.bar #ribbon{display:none}
+.mini.bar main{padding-top:4px}.mini.bar #scenes{order:0}.flat #menuBox button{min-height:44px}.flat #upd{padding-block:12px}.flat #updNotes{max-height:16vh}.mini.bar #scenes{width:calc(100% - var(--acts,250px))}html.swipe .mini.bar #sceneList{margin-right:0;padding-right:0}
+#turnMe{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:radial-gradient(90% 50% at 50% 40%,#1d2a30,var(--room))}
+#turnMe svg{width:92px;height:92px;fill:none;stroke:#5fc9e8;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#turnMe p{margin:0;max-width:30ch}#turnMe b{font-size:22px;font-weight:600}
+html.upright,html.upright body{overflow:hidden}
 
 /* Customize */
 .cell{position:relative;display:grid;min-width:0}
@@ -372,8 +390,8 @@ header .acts{flex-wrap:nowrap}header .plain{white-space:nowrap}header h1{white-s
 .cell .grip{left:6px;top:6px;bottom:auto}
 .bank .grip{left:10px;top:8px;bottom:auto;box-shadow:0 0 0 1px #ffffff2e}
 .bank .eye span{right:14px;top:12px;width:88px;height:44px;justify-content:center;font-size:16px}
-@media (min-width:740px){.bank .grip{left:50%;top:50%;margin:-22px}.bank .eye span{top:auto;bottom:11px;left:11px;right:11px;width:auto}}
-@media (max-width:739px){.cell .grip{left:0;top:50%;margin-top:-22px}.cell .eye b{display:none}.cell .eye span{top:50%;margin-top:-15px;right:8px;width:32px;height:30px;justify-content:center;padding:0}.edit .cell .scene{padding:8px 44px 8px 14px}}
+@media (min-width:740px),(pointer:coarse) and (max-height:500px) and (orientation:landscape){.bank .grip{left:50%;top:50%;margin:-22px}.bank .eye span{top:auto;bottom:11px;left:11px;right:11px;width:auto}}
+@media (max-width:739px) and (min-height:501px),(max-width:739px) and (orientation:portrait),(max-width:739px) and (pointer:fine){.cell .grip{left:0;top:50%;margin-top:-22px}.cell .eye b{display:none}.cell .eye span{top:50%;margin-top:-15px;right:8px;width:32px;height:30px;justify-content:center;padding:0}.edit .cell .scene{padding:8px 44px 8px 14px}}
 .edit .bank .pin{display:none}
 .edit .off>:not(.tools):not(.head),.edit .off.strip>:not(.tools),.edit #others.off>details{opacity:.24;filter:grayscale(1)}
 .off>.tools .eye span{background:var(--focus)}
@@ -399,6 +417,7 @@ body.busy{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="aura"></div>
+<div id="turnMe" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="9" width="19" height="11" rx="2"/><path d="M5.500 12v5M13 2.500c3 0 5 1.600 5.500 4M16.700 5l1.800 1.700L20 4.800"/></svg><p><b>Turn your phone sideways</b></p><p class="note">Nothing happening? Turn off your phone’s rotation lock.</p></div>
 <header><canvas id="ribbon" aria-hidden="true"></canvas><div class="bar"><h1>Desk Mixer</h1><div class="acts"><div id="airBox" hidden><button class="plain" id="airBtn" type="button"></button><p id="airNote" role="status" hidden></p></div><button class="plain" id="updBtn" type="button" hidden>Update</button><button class="plain" id="menuBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Menu</button></div></div></header>
 <dialog id="menuBox" aria-label="Menu"><button id="fixBtn" type="button">Fix audio</button><button id="othersBtn" type="button" hidden>Other devices</button><button id="editBtn" type="button">Customize</button><button id="phoneBtn" type="button" hidden>Phone or iPad</button><button id="slBtn" type="button" hidden>Connection</button></dialog>
 <div id="notice" role="alert" hidden></div>
@@ -2797,7 +2816,7 @@ let layout = {}, edit = false, dragging = false, saveTimer = 0, undo = null;
 function useLayout(l) {
   const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [], o = l && l.order || {};
   layout = {order: {scene: list(o.scene), mic: list(o.mic), out: list(o.out), app: list(o.app), str: list(o.str), section: list(o.section).filter(x => x !== 'secLive')},
-    hidden: list(l && l.hidden), devices: {...(l && l.devices)}, extras: list(l && l.extras).filter(x => x !== 'view'), scenesLast: !!(l && l.scenesLast), talkMic: l && typeof l.talkMic === 'string' ? l.talkMic : ''};
+    hidden: list(l && l.hidden), devices: {...(l && l.devices)}, extras: l && Array.isArray(l.extras) ? list(l.extras).filter(x => x !== 'view') : ['music'], scenesLast: !!(l && l.scenesLast), talkMic: l && typeof l.talkMic === 'string' ? l.talkMic : ''};
   const sec = layout.order.section; // a layout saved before Talk to existed: put it next to Discord, not at the far end
   if (sec.length && !sec.includes('secTalk')) sec.splice(Math.max(0, sec.indexOf('secDiscord')), 0, 'secTalk');
   if (sec.length && !sec.includes('secChat')) sec.splice(Math.max(0, sec.indexOf('secTalk')), 0, 'secChat');
@@ -3430,46 +3449,59 @@ function render() {
 
 // Fit everything on a wide screen, so the page never has to scroll under a finger that is moving a fader.
 const touch = matchMedia('(pointer:coarse)'), standalone = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+const flat = matchMedia('(pointer:coarse) and (max-height:500px) and (orientation:landscape)'); // a phone on its side
+const isWide = () => innerWidth >= 740 || flat.matches;
 let fitted = '';
+// Phones are used sideways only. Going by the screen and not the window leaves an iPad sharing its screen alone.
+function upright() {
+  const on = touch.matches && Math.min(screen.width, screen.height) < 500 && innerHeight > innerWidth;
+  if (on && $('turnMe').hidden) $('airBtn').dispatchEvent(new Event('pointercancel')); // turning the phone must never finish a hold
+  $('turnMe').hidden = !on; document.documentElement.classList.toggle('upright', on);
+}
+addEventListener('resize', upright); upright();
 function pairUp() { // Discord and Music, when both are shown side by side and Discord doesn't need room for instructions
   const [a, b] = ['secDiscord', 'secMusic'].map($), seen = [...$('desk').children].filter(x => !x.classList.contains('gone')), d = state.discord || {};
-  if (edit || innerWidth < 740 || !['on', 'off', 'connecting'].includes(d.status) || Math.abs(seen.indexOf(a) - seen.indexOf(b)) !== 1 || !seen.includes(a) || !seen.includes(b)) return [];
+  if (edit || !isWide() || !['on', 'off', 'connecting'].includes(d.status) || Math.abs(seen.indexOf(a) - seen.indexOf(b)) !== 1 || !seen.includes(a) || !seen.includes(b)) return [];
   return seen.indexOf(a) < seen.indexOf(b) ? [a, b] : [b, a];
 }
 function fit() {
-  const wide = innerWidth >= 740, root = document.documentElement.classList, body = document.body.classList, desk = $('desk'), keys = $('sceneList');
+  const wide = isWide(), mini = flat.matches && !edit, root = document.documentElement.classList, body = document.body.classList, desk = $('desk'), keys = $('sceneList');
   const rest = $('moreMics').querySelectorAll('.strip').length + $('moreOuts').querySelectorAll('.strip').length;
   $('othersBtn').hidden = !wide || edit || !rest || isHidden('section:others');
   $('othersBtn').textContent = 'Other devices (' + rest + ')';
   if ($('othersBox').open && !rest) $('othersBox').close();
   const count = keys.children.length, two = pairUp();
-  const now = [innerWidth, innerHeight, edit, count, $('slBtn').hidden, $('scenes').className, $('sceneNote').hidden, $('notice').hidden, $('appNote').hidden, touch.matches,
+  const now = [innerWidth, innerHeight, edit, count, $('slBtn').hidden, $('scenes').className, $('sceneNote').hidden, $('notice').hidden, $('appNote').hidden, touch.matches, flat.matches, document.querySelector('header .acts').offsetWidth,
     layout.scenesLast, $('othersBtn').hidden, two.map(e => e.id).join('+'), ...[...desk.children].map(e => e.id + e.classList.contains('gone') + e.classList.contains('off') + e.querySelectorAll('.strip').length)].join();
   if (now === fitted) return;
   fitted = now;
   const was = [desk.scrollLeft, keys.scrollLeft];
-  body.remove('short', 'tight', 'slim'); root.remove('locked', 'swipe'); $('deskWrap').classList.remove('paged');
+  body.remove('short', 'tight', 'slim', 'bar'); body.toggle('flat', flat.matches); body.toggle('mini', mini); root.remove('locked', 'swipe'); $('deskWrap').classList.remove('paged');
   desk.style.removeProperty('--tall'); desk.style.removeProperty('--chan');
   for (const id of ['secDiscord', 'secMusic']) $(id).classList.remove('stacked', 'stackLow');
   $('hd').textContent = 'Discord'; $('hmu').textContent = 'Music';
   const swipe = wide && !edit && touch.matches;
-  body.toggle('app', standalone && wide); body.toggle('lean', standalone && $('slBtn').hidden && wide && !edit && !layout.scenesLast && !isHidden('section:scenes'));
+  body.toggle('app', standalone && wide && !flat.matches); body.toggle('lean', standalone && !mini && $('slBtn').hidden && wide && !edit && !layout.scenesLast && !isHidden('section:scenes'));
   if (wide && !edit) {
-    const spare = 16 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0);
+    const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0, spare = mini ? Math.max(8, sab) : 16 + sab;
     const room = () => {
       const b = [...desk.querySelectorAll('.bank, .voice')].find(e => e.offsetWidth); if (!b) return 476;
-      const under = layout.scenesLast ? $('scenes').offsetHeight + 28 : 0;
+      const under = layout.scenesLast && !body.contains('bar') ? $('scenes').offsetHeight + (mini ? 12 : 28) : 0;
       return innerHeight - (b.getBoundingClientRect().top + scrollY) - under - spare;
     };
     // Touch: scenes are always one row. If they don't all fit, the rest is a swipe away with half a key showing.
-    if (swipe) {
+    const spread = () => {
       root.add('swipe');
-      const w = keys.parentNode.clientWidth, least = 146, gap = 12, fits = Math.max(1, Math.floor((w + gap) / (least + gap)));
+      const w = keys.parentNode.clientWidth, least = mini ? 132 : 146, gap = mini ? 9 : 12, fits = Math.max(1, Math.floor((w + gap) / (least + gap)));
       keys.style.setProperty('--cols', count <= fits ? 'repeat(' + fits + ',minmax(0,1fr))' : 'repeat(' + count + ',' + Math.floor((w - (fits - 1) * gap) / (fits - .5)) + 'px)');
-    }
+    };
+    if (swipe) spread();
     let h = room();
     if (h < 476 || swipe) { body.add('short'); h = room(); }
-    const tall = Math.max(270, Math.min(600, Math.floor(h)));
+    if (mini && h < 228 && $('notice').hidden && !isHidden('section:scenes')) {
+      document.body.style.setProperty('--acts', document.querySelector('header .acts').offsetWidth + 14 + 'px'); body.add('bar'); spread(); h = room();
+    }
+    const least0 = mini ? 176 : 270, tall = Math.max(least0, Math.min(600, Math.floor(h)));
     desk.style.setProperty('--tall', tall + 'px'); body.toggle('tight', tall < 420);
     const [top, low] = two, join = () => {
       low.style.setProperty('--low', top.offsetHeight + 8 + 'px'); low.style.setProperty('--back', -top.offsetWidth - (parseFloat(getComputedStyle(desk).columnGap) || 0) + 'px');
@@ -3479,13 +3511,13 @@ function fit() {
       top.querySelector('h2').textContent = top.id === 'secDiscord' ? 'Discord + Music' : 'Music + Discord';
       join();
     }
-    let w = body.contains('short') ? 118 : 136;
-    const least = swipe ? 110 : 92;
+    let w = mini ? 104 : body.contains('short') ? 118 : 136;
+    const least = mini ? 96 : swipe ? 110 : 92;
     desk.style.setProperty('--chan', w + 'px');
-    while (w > least && desk.scrollWidth > desk.clientWidth) { w -= 4; body.toggle('slim', w < 114); desk.style.setProperty('--chan', w + 'px'); }
+    while (w > least && desk.scrollWidth > desk.clientWidth) { w -= 4; body.toggle('slim', !mini && w < 114); desk.style.setProperty('--chan', w + 'px'); }
     if (low) join(); // headings can have become smaller
     if (!swipe && desk.scrollWidth > desk.clientWidth) $('deskWrap').classList.add('paged');
-    if (h >= 270) { root.add('locked'); scrollTo(0, 0); }
+    if (h >= least0) { root.add('locked'); scrollTo(0, 0); }
   }
   desk.scrollLeft = was[0]; keys.scrollLeft = was[1]; turns();
 }
@@ -3494,7 +3526,7 @@ function turns() {
     const left = e.scrollWidth - e.clientWidth - e.scrollLeft;
     e.classList.toggle('before', e.scrollLeft > 8); e.classList.toggle('after', left > 8);
   }
-  const d = $('desk'), over = !edit && innerWidth >= 740 && d.scrollWidth - d.clientWidth > 8; // arrows are for a mouse
+  const d = $('desk'), over = !edit && isWide() && d.scrollWidth - d.clientWidth > 8; // arrows are for a mouse
   $('turnBack').hidden = !over || d.scrollLeft < 8; $('turnOn').hidden = !over || d.scrollWidth - d.clientWidth - d.scrollLeft < 8;
 }
 $('sceneList').addEventListener('scroll', turns, {passive: true});
@@ -3682,7 +3714,7 @@ if (local) {
   const once = id => new Promise(r => $(id).addEventListener('close', r, {once: true}));
   const wheres = () => { $('useWhere').hidden = !$('useSl').checked; };
   hello = again => {
-    const has = id => again && !isHidden('section:' + id);
+    const has = id => !again || !isHidden('section:' + id); // the first time, what most people use is ticked already
     $('useSl').checked = has('scenes') || has('secStream'); $('useAir').checked = layout.extras.includes('go'); $('useCh').checked = layout.extras.includes('chat'); $('useMu').checked = layout.extras.includes('music'); $('useDc').checked = has('secDiscord'); $('usePh').checked = false;
     $('helloForm').elements.at.value = state.streamlabs.host ? 'there' : 'here'; $('helloForm').elements.app.value = isObs() ? 'obs' : 'streamlabs'; wheres(); $('hello').showModal();
   };
