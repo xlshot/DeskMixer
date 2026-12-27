@@ -1,5 +1,7 @@
 # Desk Mixer
 
+**[Download for Windows](https://github.com/xlshot/DeskMixer/releases/latest)** · [mixer.xlshot.com](https://mixer.xlshot.com)
+
 Volume for every app on your Windows PC, plus your mic, stream scenes, Discord mute, Twitch chat and music, from the PC or from a phone or iPad on the same network.
 
 Needs Windows 10 or 11. A streaming app (OBS 28 or newer, or Streamlabs Desktop), Discord and Voicemeeter are all optional.
