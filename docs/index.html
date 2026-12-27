@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desk Mixer – every volume on your PC, from your iPad or phone</title>
+<meta name="description" content="Free Windows volume mixer for streamers. Real faders for every app, your mic, Streamlabs scenes, Discord mute and Twitch chat, from your PC, iPad or phone.">
+<meta name="theme-color" content="#0b0d10">
+<meta property="og:title" content="Desk Mixer">
+<meta property="og:description" content="Real faders for every sound on your PC, on your iPad or phone. Free for Windows.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mixer.xlshot.com/">
+<meta property="og:image" content="https://mixer.xlshot.com/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{--bg:#0b0d10;--card:#14181d;--line:#272e36;--text:#eef1f4;--mute:#a3adb8;--accent:#ffb347;--accent2:#5fe39a}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.65 system-ui,Segoe UI,Roboto,sans-serif}
+a{color:var(--accent2)}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:3px;border-radius:6px}
+img{max-width:100%;height:auto}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header.hero{padding:70px 0 40px;text-align:center;background:radial-gradient(700px 380px at 30% -10%,#4a2f0c 0,transparent 70%),radial-gradient(700px 380px at 70% -10%,#0d4330 0,transparent 70%)}
+h1{font-size:clamp(34px,6vw,58px);line-height:1.1;margin:0 0 14px;letter-spacing:-.02em;text-wrap:balance}
+h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.name{margin:0 0 12px;font-weight:700;color:var(--mute)}
+.lead{max-width:660px;margin:0 auto 26px;color:var(--mute);font-size:19px}
+.btn{display:inline-block;padding:14px 26px;border-radius:12px;font-weight:600;text-decoration:none;margin:4px}
+.btn.primary{background:linear-gradient(90deg,var(--accent),#ff8a4c);color:#1c1206}
+.btn.ghost{border:1px solid var(--line);color:var(--text);background:var(--card)}
+.small{color:var(--mute);font-size:14px}
+.shot{display:block;width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.55)}
+.stage{position:relative;margin:38px 0 34px}
+.stage .shot{width:93%}
+.phone{border:7px solid #20262d;border-radius:30px;background:#20262d;box-shadow:0 20px 60px rgba(0,0,0,.7);display:block}
+.stage .phone{position:absolute;right:0;bottom:-34px;width:21%}
+.tablet{border:14px solid #20262d;border-radius:28px;background:#20262d;box-shadow:0 20px 60px rgba(0,0,0,.55);display:block;width:100%}
+section{padding:56px 0}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 30px;max-width:680px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;counter-reset:s}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;counter-increment:s}
+.step:before{content:counter(s);display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#1c1206;font-weight:700;margin-bottom:10px}
+.step b,.f b{display:block;margin-bottom:4px}
+.step p,.f p{margin:0;color:var(--mute);font-size:15px}
+.step p b{display:inline;color:var(--text)}
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:26px 0 0;color:var(--mute);font-size:15px}
+.flow i{font-style:normal;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;color:var(--text)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
+.split.wide{grid-template-columns:2fr 3fr}
+.split.rev .txt{order:2}
+.split.wide.rev{grid-template-columns:3fr 2fr}
+.split .sub:last-child{margin-bottom:0}
+@media(max-width:760px){.split,.split.wide,.split.wide.rev{grid-template-columns:1fr}.split.rev .txt{order:0}.stage .shot{width:100%}.stage .phone{width:27%;border-width:4px;border-radius:16px;right:-8px}.tablet{border-width:8px;border-radius:18px}section{padding:42px 0}}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:860px){.feat{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.feat{grid-template-columns:1fr}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--mute);margin:10px 0 0}
+details b{color:var(--text)}
+.cta{text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:42px 22px}
+.cta .sub{margin-left:auto;margin-right:auto}
+footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="name">Desk Mixer</p>
+    <h1>Every sound on your PC<br><span>at your fingertips</span></h1>
+    <p class="lead">Real faders for your apps, your mic and your stream. Use them on your PC, or prop up an iPad or phone and mix from there without leaving your game.</p>
+    <a class="btn primary" href="https://github.com/xlshot/DeskMixer/releases/latest/download/DeskMixer-Setup.zip">Download for Windows</a>
+    <a class="btn ghost" href="#how">How to install</a>
+    <p class="small">Free · Windows 10 and 11 · <a href="https://github.com/xlshot/DeskMixer">Source code on GitHub</a></p>
+    <div class="stage">
+      <img class="shot" src="img/pc.webp" width="2000" height="1125" alt="Desk Mixer on a PC: a row of scene buttons above faders for the microphone, headphones, stream audio and apps">
+      <img class="phone" src="img/phone.webp" width="780" height="1560" alt="The same mixer on a phone">
+    </div>
+    <p class="small">Screenshots use made-up names and chat.</p>
+  </div>
+</header>
+
+<section>
+  <div class="wrap split wide">
+    <div class="txt">
+      <h2>Your iPad is the mixing desk</h2>
+      <p class="sub">Scan a code on your PC and the mixer opens on your iPad or phone. There's no app to install on it. Both just need to be on the same network, and it stays off until you turn it on.</p>
+    </div>
+    <img class="tablet" src="img/ipad.webp" width="1791" height="1121" alt="Desk Mixer filling an iPad screen in landscape" loading="lazy">
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What you can do</h2>
+    <p class="sub">App volumes work right away. Turn on the rest only if you use it.</p>
+    <div class="feat">
+      <div class="f"><b>A fader for every app</b><p>Turn the game down and your friends up, or mute one app without touching the others.</p></div>
+      <div class="f"><b>Switch scenes</b><p>Your Streamlabs Desktop scenes become big buttons, with faders for the sounds in your stream.</p></div>
+      <div class="f"><b>Choose who hears you</b><p>Talk to everyone, only your stream, or only Discord, with one tap.</p></div>
+      <div class="f"><b>Go live safely</b><p>Start and stop your stream and see how long you've been live. You hold the button for a second, so a stray tap does nothing.</p></div>
+      <div class="f"><b>Twitch chat</b><p>Read your chat right next to the faders.</p></div>
+      <div class="f"><b>Music and Discord</b><p>Play, pause and skip in Spotify and most players. Mute or deafen yourself in Discord.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split wide rev">
+    <div class="txt">
+      <h2>Make it yours</h2>
+      <p class="sub">Open Menu, then Customize. Drag things where you want them and hide what you don't use. Your PC and your iPad can each have their own layout.</p>
+    </div>
+    <img class="shot" src="img/edit.webp" width="1920" height="1200" alt="Desk Mixer in Customize mode, with handles to drag and buttons to hide each part" loading="lazy">
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Up and running in a few minutes</h2>
+    <p class="sub">You don't need to be an administrator on your PC.</p>
+    <div class="steps">
+      <div class="step"><b>Download and extract</b><p>Right-click <b>DeskMixer-Setup.zip</b> and choose <b>Extract All</b>. Don't run it from inside the zip.</p></div>
+      <div class="step"><b>Double-click Setup</b><p>If Windows shows a warning, see <a href="#warning">why it does that</a>.</p></div>
+      <div class="step"><b>Pick what you use</b><p>Desk Mixer opens in your browser and asks. To add an iPad or phone, open <b>Menu</b>, then <b>Phone or iPad</b>.</p></div>
+    </div>
+    <div class="flow"><i>Your PC</i> → same network → <i>iPad or phone</i></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Good to know</h2>
+    <details><summary>Do I need to stream to use it?</summary><p>No. It works as a volume mixer for your PC on its own. Streamlabs Desktop, Discord, Twitch and Voicemeeter are all optional.</p></details>
+    <details><summary>Does it work with OBS?</summary><p>Not for scenes or stream audio. Those need Streamlabs Desktop. App volumes, your mic, Discord, chat and music work without it.</p></details>
+    <details id="warning"><summary>"Windows protected your PC" warning</summary><p>Desk Mixer isn't signed by a registered company, so Windows may warn you about it. Setup builds the app on your own PC from source code you can read. If you're happy to go ahead, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
+    <details><summary>Who can control my mixer?</summary><p>Only someone on your network who has your Phone or iPad code. Keep it private. Turning access off and on again makes a new one.</p></details>
+    <details><summary>Where do my settings go?</summary><p>They stay on your PC, and your Streamlabs and Discord sign-in details are encrypted. Desk Mixer asks GitHub a few times a day whether there's a new version, and you can turn that off.</p></details>
+    <details><summary>How do I set up Discord?</summary><p>It takes a few minutes, once. Discord only lets an app you register control your mic, and Desk Mixer walks you through it.</p></details>
+    <details><summary>How do updates and uninstalling work?</summary><p>An <b>Update</b> button appears when there's a new version, and your settings are kept. To remove Desk Mixer, double-click <b>Uninstall</b> in the folder you extracted.</p></details>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="cta">
+      <h2>Ready to mix?</h2>
+      <p class="sub">Download it, run Setup, and grab a fader.</p>
+      <a class="btn primary" href="https://github.com/xlshot/DeskMixer/releases/latest/download/DeskMixer-Setup.zip">Download for Windows</a>
+      <a class="btn ghost" href="https://github.com/xlshot/DeskMixer/releases/latest">See what's new</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Desk Mixer is free, from <a href="https://xlshot.com">xlshot</a>. It isn't made by or connected with Streamlabs, Discord, Twitch, Spotify, Voicemeeter or Apple.</div>
+</footer>
+<script>
+function openLinked(){var d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}}
+addEventListener('hashchange',openLinked);openLinked();
+</script>
+</body>
+</html>
