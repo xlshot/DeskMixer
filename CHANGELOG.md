@@ -2,6 +2,11 @@
 
 To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds it on Windows, tries it out, and publishes it. Everyone's Desk Mixer then offers the update, showing the lines of that section.
 
+## 1.4
+- Works with OBS too: switch scenes, mix your stream, use Talk to, and start or stop with the timer. Choose Menu, then Connection, and pick OBS (28 or newer)
+- OBS can be on this PC or another one, and its sounds show live levels either way
+- Nothing changes if you use Streamlabs
+
 ## 1.3
 - Fix audio, Other devices, Customize, Phone or iPad and Connection are now together under one Menu button
 - Check for updates whenever you like: it's in the bar at the bottom of Customize

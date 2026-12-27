@@ -248,7 +248,7 @@ dialog p{margin:0 0 14px}
 .use input{width:22px;height:22px;flex:none;accent-color:var(--ink)}.use span{font-size:14px;line-height:1.3;color:var(--soft)}.use b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
 .use:has(:checked){border-color:#8d959d}.use input:focus-visible{outline:none}.use:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
 @media (min-width:700px){#hello{width:640px}.uses{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}}
-#useWhere{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 0 8px 50px}#useWhere .pick{min-height:40px}
+#useWhere div{display:flex;flex-wrap:wrap;gap:0 18px}#slForm [role=radiogroup]{display:flex;flex-wrap:wrap;gap:0 22px}#useWhere{display:flex;flex-wrap:wrap;gap:0 26px;padding:0 0 8px 50px}#useWhere .pick{min-height:40px}
 @media (max-height:700px){#hello{padding:14px 18px}#hello .note{margin-bottom:8px}.use{min-height:52px;padding:5px 12px;margin-bottom:6px}}
 
 /* Talk to: who can hear you. The lit key is what is really happening, not just the last tap */
@@ -403,7 +403,7 @@ body.busy{user-select:none;-webkit-user-select:none}
 <dialog id="menuBox" aria-label="Menu"><button id="fixBtn" type="button">Fix audio</button><button id="othersBtn" type="button" hidden>Other devices</button><button id="editBtn" type="button">Customize</button><button id="phoneBtn" type="button" hidden>Phone or iPad</button><button id="slBtn" type="button" hidden>Connection</button></dialog>
 <div id="notice" role="alert" hidden></div>
 <main>
-  <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Streamlabs scenes</h2></div><p class="note" id="sceneNote">Looking for Streamlabs Desktop…</p><div id="sceneList"></div></section>
+  <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Scenes</h2></div><p class="note" id="sceneNote">Looking for your scenes…</p><div id="sceneList"></div></section>
   <div id="deskWrap"><button class="turn" id="turnBack" type="button" aria-label="Show earlier channels" hidden></button><button class="turn" id="turnOn" type="button" aria-label="Show more channels" hidden></button>
   <div id="desk" class="rows">
     <section id="secMic" aria-labelledby="hm"><div class="head"><h2 id="hm">Microphone</h2></div><p class="note" id="micNote" hidden>No microphone is connected.</p><div class="rows bank" id="mainMic"></div></section>
@@ -438,8 +438,8 @@ body.busy{user-select:none;-webkit-user-select:none}
 <dialog id="hello" aria-labelledby="hhl"><form id="helloForm">
   <h2 id="hhl">Welcome to Desk Mixer</h2>
   <p class="note">It controls the volume of every app on this PC. Tick what else you use, and the rest stays out of the way.</p>
-  <label class="use"><input type="checkbox" id="useSl"><span><b>Streamlabs Desktop</b>Switch scenes and mix your stream</span></label>
-  <div id="useWhere" role="radiogroup" aria-label="Where Streamlabs Desktop runs"><label class="pick"><input type="radio" name="at" value="here" checked> On this PC</label><label class="pick"><input type="radio" name="at" value="there"> On another PC</label><label class="pick"><input type="checkbox" id="useAir"> Start and stop button with timer</label></div>
+  <label class="use"><input type="checkbox" id="useSl"><span><b>OBS or Streamlabs Desktop</b>Switch scenes and mix your stream</span></label>
+  <div id="useWhere"><div role="radiogroup" aria-label="Which one you stream with"><label class="pick"><input type="radio" name="app" value="obs"> OBS</label><label class="pick"><input type="radio" name="app" value="streamlabs" checked> Streamlabs</label></div><div role="radiogroup" aria-label="Where it runs"><label class="pick"><input type="radio" name="at" value="here" checked> On this PC</label><label class="pick"><input type="radio" name="at" value="there"> On another PC</label></div><label class="pick"><input type="checkbox" id="useAir"> Start and stop button with timer</label></div>
   <div class="uses"><label class="use"><input type="checkbox" id="useDc"><span><b>Discord</b>Mute and deafen. Takes a few minutes to set up</span></label>
   <label class="use"><input type="checkbox" id="useMu"><span><b>Music controls</b>Play, pause and skip in Spotify and most players</span></label>
   <label class="use"><input type="checkbox" id="useCh"><span><b>Twitch chat</b>Read your chat next to the faders</span></label>
@@ -473,9 +473,12 @@ body.busy{user-select:none;-webkit-user-select:none}
   <div class="acts"><button class="plain" type="button" id="dcRemove" hidden>Disconnect</button><button class="plain" type="button" id="dcClose">Cancel</button><button class="go">Connect</button></div>
 </form></dialog>
 <dialog id="sl" aria-labelledby="hsl"><form id="slForm">
-  <h2 id="hsl">Where is Streamlabs Desktop?</h2>
-  <label class="pick"><input type="radio" name="where" value="here"> On this PC</label>
-  <label class="pick"><input type="radio" name="where" value="there"> On another PC</label>
+  <h2 id="hsl">What do you stream with?</h2>
+  <div role="radiogroup" aria-label="Streaming app"><label class="pick"><input type="radio" name="app" value="obs"> OBS</label><label class="pick"><input type="radio" name="app" value="streamlabs"> Streamlabs Desktop</label></div>
+  <div role="radiogroup" aria-label="Where it runs"><label class="pick"><input type="radio" name="where" value="here"> On this PC</label><label class="pick"><input type="radio" name="where" value="there"> On another PC</label></div>
+  <div id="obsBox"><p class="note" id="obsHow"></p>
+  <label class="field" id="obsHostRow">IP address<input id="obsHost" autocomplete="off" spellcheck="false" placeholder="192.168.1.20"></label>
+  <label class="field">Server password<input id="obsPass" type="password" autocomplete="off"></label></div>
   <div id="slThere"><p class="note">On that PC, open Streamlabs Desktop and go to Settings, then Remote Control. Turn on “Allow third party connections”, then copy the IP address and API token here.</p>
   <label class="field">IP address<input id="slHost" autocomplete="off" spellcheck="false" placeholder="192.168.1.20"></label>
   <label class="field">API token<input id="slToken" type="password" autocomplete="off"></label>
@@ -3009,7 +3012,7 @@ function makeStrip(kind, d) {
   const s = {el, kind, meter: 0, top: 0, topTimer: 0, holdVol: 0, holdMute: 0, muted: false, down: false,
     heard(on) { // a stream channel gets a light and meter while the PC running Streamlabs sends its level
       if (on === !dot.hidden) return;
-      dot.hidden = !on; fader.classList.toggle('meters', on); s.isMic = on && /^wasapi_input/.test(d.id);
+      dot.hidden = !on; fader.classList.toggle('meters', on); s.isMic = on && (!!d.mic || /^wasapi_input/.test(d.id));
       if (!on) { s.showMeter(0); clearTimeout(s.topTimer); s.top = 0; el.classList.remove('hot'); }
     },
     showVol(v) { range.value = v; pct.textContent = v + '%'; range.setAttribute('aria-valuetext', v + '%'); el.style.setProperty('--v', v); },
@@ -3107,16 +3110,21 @@ function makeScene(c) {
   return {cell, b, dressed: dress(cell, c.id, 'scene', () => toggle('scene:' + c.id))};
 }
 
+const isObs = () => !!state && state.streamlabs.kind === 'obs', studio = () => isObs() ? 'OBS' : 'Streamlabs', studioApp = () => isObs() ? 'OBS' : 'Streamlabs Desktop';
 function renderScenes(s) {
+  if ($('hs').textContent !== studio() + ' scenes') $('hs').textContent = studio() + ' scenes';
   const all = s.status === 'on' ? sorted('scene', s.scenes) : [], off = c => isHidden('scene:' + c.id);
   const list = edit ? all : all.filter(c => !off(c));
   $('sceneNote').hidden = list.length > 0;
   $('sceneNote').textContent = all.length ? 'All your scenes are hidden. Choose Menu, then Customize to bring them back.'
     : s.status === 'on' ? 'This scene collection is empty.'
+    : isObs() ? s.status === 'connecting' ? 'Connecting to OBS…'
+      : s.status === 'denied' ? 'OBS didn’t accept the password. ' + (local ? 'Choose Menu, then Connection to enter it again.' : 'Enter it again in Desk Mixer on your PC.')
+      : (s.host ? 'Can’t reach OBS at ' + s.host + '.' : 'Can’t reach OBS on this PC.') + ' Check that it’s open and that its WebSocket server is on (in OBS: Tools, then WebSocket Server Settings).'
     : s.status === 'connecting' ? 'Streamlabs Desktop is still loading…'
     : s.status === 'denied' ? 'Streamlabs Desktop didn’t accept the API token. Copy it again from its Remote Control settings, then update it in Connection.'
     : s.host ? 'Can’t reach Streamlabs Desktop at ' + s.host + '. Check that it’s open there and that “Allow third party connections” is on.'
-    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If it runs on another PC, choose Menu, then Connection.' : '');
+    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If you use OBS, or it runs on another PC, choose Menu, then Connection.' : '');
   if (pendingScene && (s.active === pendingScene || s.status !== 'on')) pendingScene = null;
   place($('sceneList'), list.map(c => {
     let k = cells.get(c.id);
@@ -3162,12 +3170,13 @@ $('dDeaf').onclick = () => setVoice({deaf: !voice.deaf});
 const TALK = {tAll: [true, true, 'Everyone'], tStream: [true, false, 'Stream only'], tDiscord: [false, true, 'Discord only']};
 const TALK_ART = {tAll: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20a7 7 0 0 1 14 0M3.500 12a3 3 0 0 1 1.500-4.500M20.500 12a3 3 0 0 0-1.500-4.500"/>', tStream: GLYPH.str, tDiscord: PHONES};
 let talking = null, talkSaid = '';
-const talkInputs = () => { const s = state.streamlabs; return s.status === 'on' ? (s.sources || []).filter(x => /^wasapi_input_capture_/.test(x.id)) : []; };
-function talkMic() { const all = talkInputs(); return all.find(x => x.id === layout.talkMic) || (all.length === 1 && !layout.talkMic ? all[0] : null); }
+const talkInputs = () => { const s = state.streamlabs; return s.status === 'on' ? (s.sources || []).filter(x => x.mic || /^wasapi_input_capture_/.test(x.id)) : []; };
+const talkSaved = () => layout.talkMic && layout.talkMic.startsWith('obs-') === isObs() ? layout.talkMic : ''; // a mic chosen in the other streaming app doesn't count
+function talkMic() { const all = talkInputs(), saved = talkSaved(); return all.find(x => x.id === saved) || (all.length === 1 && !saved ? all[0] : null); }
 const talkNow = () => { const m = talkMic(), d = state.discord || {}; return {stream: m ? !m.mute : null, discord: d.status === 'on' ? !d.mute && !d.deaf : null}; };
 function renderTalk() {
-  const now = talkNow(), d = state.discord || {status: 'setup'}, sl = state.streamlabs, inputs = talkInputs(), choose = !talkMic() && !layout.talkMic && inputs.length > 0;
-  const why = d.status === 'setup' ? 'Set up Discord first.' : d.status !== 'on' ? 'Discord isn’t connected.' : sl.status !== 'on' ? 'Streamlabs isn’t connected.' : !choose && !talkMic() ? 'Your mic isn’t in this scene.' : '';
+  const now = talkNow(), d = state.discord || {status: 'setup'}, sl = state.streamlabs, inputs = talkInputs(), choose = !talkMic() && !talkSaved() && inputs.length > 0;
+  const why = d.status === 'setup' ? 'Set up Discord first.' : d.status !== 'on' ? 'Discord isn’t connected.' : sl.status !== 'on' ? studio() + ' isn’t connected.' : !choose && !talkMic() ? 'Your mic isn’t in this scene.' : '';
   for (const id in TALK) {
     const b = $(id), [stream, discord, word] = TALK[id];
     if (!b.firstChild) { b.append(svg(TALK_ART[id]), word); b.setAttribute('aria-label', 'Talk to ' + word.toLowerCase()); }
@@ -3285,7 +3294,7 @@ setInterval(tickAir, 500);
 async function airGo() {
   const on = air.state === 'offline', turn = ++airWait; airSays(''); render();
   try { await post('/api/live', {on}); } catch (e) { airWait = 0; airSays(e.status ? e.message : 'Desk Mixer didn’t answer.', 6000); return render(); }
-  setTimeout(() => { if (airWait !== turn) return; airWait = 0; airSays('Nothing has changed yet. Streamlabs may be asking you to confirm on its PC.', 12000); render(); }, 10000);
+  setTimeout(() => { if (airWait !== turn) return; airWait = 0; airSays('Nothing has changed yet. ' + studio() + ' may be asking you something on its PC.', 12000); render(); }, 10000);
 }
 { // A tap or a swipe does nothing: the button has to be held for a second.
   const b = $('airBtn'); let timer = 0, x = 0, y = 0, held = false;
@@ -3363,7 +3372,7 @@ $('mPlay').onclick = () => song('toggle'); $('mBack').onclick = () => song('back
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { air.from = 0; if (state) render(); } });
 
 // Whole sections can be hidden and moved too.
-const SECTIONS = [['scenes', 'Streamlabs scenes'], ['secMic', 'Microphone'], ['secOut', 'Main volume'], ['secChat', 'Chat'], ['secTalk', 'Talk to'], ['secDiscord', 'Discord'], ['secMusic', 'Music'], ['secStream', 'Stream audio'], ['secApps', 'Apps'], ['others', 'Other devices']];
+const SECTIONS = [['scenes', 'Scenes'], ['secMic', 'Microphone'], ['secOut', 'Main volume'], ['secChat', 'Chat'], ['secTalk', 'Talk to'], ['secDiscord', 'Discord'], ['secMusic', 'Music'], ['secStream', 'Stream audio'], ['secApps', 'Apps'], ['others', 'Other devices']];
 for (const [id, label] of SECTIONS) {
   const el = $(id), tools = document.createElement('div'); tools.className = 'sec';
   const b = document.createElement('button'); b.type = 'button'; b.className = 'hideSec';
@@ -3410,7 +3419,7 @@ function render() {
   devices('out', a.outputs, 'mainOut', 'moreOuts', 'outNote', 'output');
   const sl = state.streamlabs, stream = sorted('str', sl.status === 'on' && sl.sources || []), heard = stream.filter(d => !isHidden('str:' + d.id));
   $('strNote').hidden = edit ? stream.length > 0 : heard.length > 0;
-  $('strNote').textContent = stream.length ? 'All hidden. Choose Menu, then Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when Streamlabs Desktop is connected.';
+  $('strNote').textContent = stream.length ? 'All hidden. Choose Menu, then Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when ' + studioApp() + ' is connected.';
   fillRows($('stream'), 'str', edit ? stream : heard);
   const apps = sorted('app', a.apps), shown = apps.filter(d => !isHidden('app:' + d.id)), away = apps.length - shown.length;
   $('appNote').hidden = edit || shown.some(x => x.id !== 'system');
@@ -3651,17 +3660,23 @@ if (local) {
   $('dcRemove').onclick = () => setup({id: ''});
   $('dcForm').onsubmit = e => { e.preventDefault(); $('dcId').value.trim() ? setup({id: $('dcId').value, secret: $('dcSecret').value}) : dErr('Enter the Client ID.'); };
   const where = () => $('slForm').elements.where, err = t => { $('slErr').textContent = t; $('slErr').hidden = !t; };
-  const shown = () => { $('slThere').hidden = where().value !== 'there'; };
+  const shown = () => {
+    const there = where().value === 'there', obs = $('slForm').elements.app.value === 'obs';
+    $('slThere').hidden = obs || !there; $('obsBox').hidden = !obs; $('obsHostRow').hidden = !there;
+    $('obsHow').textContent = (there ? 'In OBS on that PC' : 'In OBS') + ', open Tools, then WebSocket Server Settings. Tick “Enable WebSocket server” and choose OK. Open it again, choose Show Connect Info, and copy the ' + (there ? 'IP address and password' : 'password') + ' here. Needs OBS 28 or newer.';
+  };
+  const openSl = (app, there) => { $('slBtn').onclick(); $('slForm').elements.app.value = app; where().value = there ? 'there' : 'here'; shown(); };
   $('slBtn').hidden = false;
-  $('slBtn').onclick = () => { const h = state && state.streamlabs ? state.streamlabs.host || '' : ''; where().value = h ? 'there' : 'here'; $('slHost').value = h; $('slToken').value = ''; $('slToken').placeholder = h ? 'Saved. Leave empty to keep it' : '';
+  $('slBtn').onclick = () => { const obs = isObs(), at = state && state.streamlabs ? state.streamlabs.host || '' : '', h = obs ? '' : at; where().value = at ? 'there' : 'here'; $('slForm').elements.app.value = obs ? 'obs' : 'streamlabs';
+    $('obsHost').value = obs ? at : ''; $('obsPass').value = ''; $('obsPass').placeholder = obs ? 'Saved. Leave empty to keep it' : ''; $('slHost').value = h; $('slToken').value = ''; $('slToken').placeholder = h ? 'Saved. Leave empty to keep it' : '';
     const mic = state && state.streamlabs && state.streamlabs.micLink || ''; $('slMic').value = ''; $('slMic').placeholder = mic ? 'Saved. Leave empty to keep it' : 'http://192.168.1.20:8771/#…';
     $('slMicNote').textContent = {'': 'Shows your mic, Discord and other channels moving on Stream audio. Run Desk Mixer on that PC, choose Menu, then Phone or iPad, turn on access, and paste its link here.', on: 'Levels: connected. Type - to remove it.', connecting: 'Levels: connecting…', off: 'Levels: can’t reach Desk Mixer on that PC. Check that it’s running.', denied: 'Levels: that PC no longer accepts the link. Paste its new one.'}[mic]; err(''); shown(); $('sl').showModal(); };
   $('slForm').onchange = shown;
   $('slClose').onclick = () => $('sl').close();
   $('slForm').onsubmit = async e => {
-    e.preventDefault(); const there = where().value === 'there';
-    if (there && !$('slHost').value.trim()) return err('Enter the other PC’s IP address.');
-    try { await post('/api/streamlabs', there ? {host: $('slHost').value, token: $('slToken').value, mic: $('slMic').value} : {host: ''}); $('slToken').value = ''; $('slMic').value = ''; $('sl').close(); }
+    e.preventDefault(); const there = where().value === 'there', obs = $('slForm').elements.app.value === 'obs';
+    if (there && !(obs ? $('obsHost') : $('slHost')).value.trim()) return err('Enter the other PC’s IP address.');
+    try { await post('/api/streamlabs', obs ? {app: 'obs', host: there ? $('obsHost').value : '', token: $('obsPass').value} : there ? {host: $('slHost').value, token: $('slToken').value, mic: $('slMic').value} : {host: ''}); $('slToken').value = ''; $('slMic').value = ''; $('obsPass').value = ''; $('sl').close(); }
     catch (x) { err(x.status ? x.message : 'Desk Mixer isn’t responding. Check that it’s running.'); }
   };
   // First-time questions: hide what isn't used, then open the setup windows for what is, one after the other.
@@ -3670,7 +3685,7 @@ if (local) {
   hello = again => {
     const has = id => again && !isHidden('section:' + id);
     $('useSl').checked = has('scenes') || has('secStream'); $('useAir').checked = layout.extras.includes('go'); $('useCh').checked = layout.extras.includes('chat'); $('useMu').checked = layout.extras.includes('music'); $('useDc').checked = has('secDiscord'); $('usePh').checked = false;
-    $('helloForm').elements.at.value = state.streamlabs.host ? 'there' : 'here'; wheres(); $('hello').showModal();
+    $('helloForm').elements.at.value = state.streamlabs.host ? 'there' : 'here'; $('helloForm').elements.app.value = isObs() ? 'obs' : 'streamlabs'; wheres(); $('hello').showModal();
   };
   const welcomed = () => post('/api/welcome', {}).catch(() => {});
   $('helloForm').onchange = wheres;
@@ -3679,13 +3694,13 @@ if (local) {
   $('hello').addEventListener('close', welcomed);
   $('helloForm').onsubmit = async e => {
     e.preventDefault();
-    const sl = $('useSl').checked, dc = $('useDc').checked, ph = $('usePh').checked, there = $('helloForm').elements.at.value === 'there', host = state.streamlabs.host;
+    const sl = $('useSl').checked, dc = $('useDc').checked, ph = $('usePh').checked, there = $('helloForm').elements.at.value === 'there', host = state.streamlabs.host, was = isObs() ? 'obs' : 'streamlabs', app = $('helloForm').elements.app.value;
     const show = {scenes: sl, secStream: sl, secDiscord: dc, secTalk: sl && dc};
     layout.hidden = [...layout.hidden.filter(k => !(k.slice(8) in show && k.startsWith('section:'))), ...Object.keys(show).filter(k => !show[k]).map(k => 'section:' + k)];
     extra('go', sl && $('useAir').checked); extra('music', $('useMu').checked); extra('chat', $('useCh').checked);
     undo = null; resetLabel(); save(); render(); $('hello').close();
-    if (sl && !there && host) await post('/api/streamlabs', {host: ''}).catch(() => {});
-    if (sl && there && !host) { const done = once('sl'); $('slBtn').onclick(); $('slForm').elements.where.value = 'there'; shown(); await done; }
+    if (sl && app === 'streamlabs' && !there && (host || was === 'obs')) await post('/api/streamlabs', {host: ''}).catch(() => {});
+    if (sl && (app === 'obs' || there) && (app !== was || there !== !!host || app === 'obs' && state.streamlabs.status !== 'on')) { const done = once('sl'); openSl(app, there); await done; }
     if (dc && state.discord && state.discord.status === 'setup') { const done = once('dc'); $('dSetup').onclick(); await done; }
     if (ph) { const done = once('phone'); await $('phoneBtn').onclick(); await done; }
   };

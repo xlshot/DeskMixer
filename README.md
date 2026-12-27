@@ -1,8 +1,8 @@
 # Desk Mixer
 
-Volume for every app on your Windows PC, plus your mic, Streamlabs scenes, Discord mute, Twitch chat and music, from the PC or from a phone or iPad on the same network.
+Volume for every app on your Windows PC, plus your mic, OBS or Streamlabs scenes, Discord mute, Twitch chat and music, from the PC or from a phone or iPad on the same network.
 
-Needs Windows 10 or 11. Streamlabs Desktop, Discord and Voicemeeter are all optional.
+Needs Windows 10 or 11. OBS (28 or newer), Streamlabs Desktop, Discord and Voicemeeter are all optional.
 
 ## Install
 
@@ -12,4 +12,4 @@ Needs Windows 10 or 11. Streamlabs Desktop, Discord and Voicemeeter are all opti
 
 Setup builds the app on your own PC from the source code in `files`. It doesn't need an administrator. `Read me first.txt` has the rest.
 
-Desk Mixer isn't made by or connected with Streamlabs, Discord, Twitch or Spotify.
+Desk Mixer isn't made by or connected with OBS, Streamlabs, Discord, Twitch or Spotify.

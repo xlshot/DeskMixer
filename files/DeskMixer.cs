@@ -1,4 +1,4 @@
-// Desk Mixer: volume, microphone and Streamlabs scene control from a web page.
+// Desk Mixer: volume, microphone and OBS or Streamlabs scene control from a web page.
 // Setup compiles this file on your PC with the C# compiler that ships with Windows,
 // so it sticks to C# 5 syntax and needs nothing else installed.
 using System;
@@ -26,7 +26,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Desk Mixer")]
 [assembly: AssemblyProduct("Desk Mixer")]
-[assembly: AssemblyVersion("1.3.0.0")]
+[assembly: AssemblyVersion("1.4.0.0")]
 
 namespace DeskMixer
 {
@@ -546,8 +546,8 @@ namespace DeskMixer
                 float loud; programs.TryGetValue(s.App.Exe, out loud);
                 programs[s.App.Exe] = Math.Max(loud, Peak(s.Meter));
             }
-            Streamlabs.AddLevels(peaks, endpoints, programs);
-            MicLink.AddTo(peaks);
+            if (Settings.Obs) Obs.AddLevels(peaks);
+            else { Streamlabs.AddLevels(peaks, endpoints, programs); MicLink.AddTo(peaks); }
 
             var levels = new Dictionary<string, int>();
             foreach (var p in peaks) levels[p.Key] = (int)Math.Round(Math.Min(1f, p.Value) * 1000);
@@ -1082,7 +1082,7 @@ namespace DeskMixer
             while (true)
             {
                 int clients; lock (Hub.Sync) clients = Hub.Clients;
-                if (clients == 0) { Thread.Sleep(500); continue; }
+                if (clients == 0 || Settings.Obs) { Thread.Sleep(500); continue; }
                 Stream s = null;
                 try { s = Open(); } catch (IOException) { } catch (Exception e) { Program.Log("streamlabs", e); }
                 if (s == null) { Publish("off"); wake.WaitOne(2500); continue; }
@@ -1100,7 +1100,7 @@ namespace DeskMixer
                     Send(6, "SceneCollectionsService", "collectionSwitched");
                     Send(13, "StreamingService", "streamingStatusChange");
                     Send(15, "TwitchService", "username"); // only the name, for chat: nothing that could sign in to the account
-                    for (int tick = 0; reader.IsAlive && !denied && Environment.TickCount - lastReply < 15000; tick++)
+                    for (int tick = 0; reader.IsAlive && !denied && !Settings.Obs && Environment.TickCount - lastReply < 15000; tick++)
                     {
                         if (tick % 4 == 0) Send(1, "ScenesService", "getScenes"); // picks up renames; Streamlabs limits this call to 2 a second
                         Send(2, "ScenesService", "activeSceneId");
@@ -1272,11 +1272,359 @@ namespace DeskMixer
 
         static void Publish(string status)
         {
-            if (status == "on" && scenes == null) return;
+            if (Settings.Obs || status == "on" && scenes == null) return;
             var d = new Dictionary<string, object> { { "status", status }, { "host", Settings.StreamHost }, { "micLink", MicLink.Status } };
             if (status == "on") { d["scenes"] = scenes; d["active"] = active; d["sources"] = sources; if (live.Length > 0) d["live"] = new Dictionary<string, object> { { "state", live }, { "since", liveSince }, { "trouble", liveTrouble } }; }
             Hub.SetStreamlabs(d);
         }
+    }
+
+    // ---------------------------------------------------------------- OBS Studio
+    // Uses the WebSocket server that is built into OBS 28 and newer (Tools, WebSocket Server Settings), on this PC or another.
+    // The password itself is never sent: OBS asks a question that only someone who knows it can answer.
+    static class Obs
+    {
+        class Channel { public string Name, Kind; public int Volume = -1; public bool Mute, HasMute; }
+
+        const int Events = 1 | 2 | 4 | 8 | 64 | 1 << 16; // general, collections, scenes, inputs, outputs and the level meters
+        static readonly object sendLock = new object(), data = new object();
+        static readonly AutoResetEvent wake = new AutoResetEvent(false);
+        static volatile ClientWebSocket socket;
+        static volatile bool ready, denied;
+        static int lastReply;
+        static List<object> scenes; static string active; // these and the channels are guarded by data
+        static readonly Dictionary<string, string> sceneNames = new Dictionary<string, string>();
+        static readonly Dictionary<string, Channel> channels = new Dictionary<string, Channel>(); // the sounds in the scene that is on air
+        static readonly Dictionary<string, string> kinds = new Dictionary<string, string>();
+        static Dictionary<string, float> levels = new Dictionary<string, float>(); static int levelsAt;
+
+        public static void Start() { new Thread(Loop) { IsBackground = true, Name = "obs" }.Start(); }
+
+        public static void Reconnect()
+        {
+            ClientWebSocket s = socket; if (s != null) try { s.Abort(); } catch { }
+            Publish("connecting"); wake.Set();
+        }
+
+        static void Loop()
+        {
+            while (true)
+            {
+                int clients; lock (Hub.Sync) clients = Hub.Clients;
+                if (clients == 0 || !Settings.Obs) { wake.WaitOne(500); continue; }
+                string host = Settings.ObsHost.Length > 0 ? Settings.ObsHost : "127.0.0.1:4455";
+                var s = new ClientWebSocket(); s.Options.Proxy = null;
+                try { using (var limit = new CancellationTokenSource(4000)) s.ConnectAsync(new Uri("ws://" + (host.Contains(":") ? host : host + ":4455") + "/"), limit.Token).Wait(); }
+                catch (Exception) { s.Dispose(); Publish("off"); wake.WaitOne(2500); continue; }
+
+                lock (data) { scenes = null; active = null; sceneNames.Clear(); channels.Clear(); kinds.Clear(); levels = new Dictionary<string, float>(); }
+                ready = denied = false; live = ""; liveTrouble = ""; lastReply = Environment.TickCount; socket = s;
+                var reader = new Thread(Read) { IsBackground = true }; reader.Start(s);
+                try
+                {
+                    Publish("connecting");
+                    for (int tick = 0; reader.IsAlive && !denied && Settings.Obs && Environment.TickCount - lastReply < 15000; tick++)
+                    {
+                        if (ready)
+                        {
+                            Ask("scenes", "GetSceneList"); Ask("stream", "GetStreamStatus");
+                            if (tick % 3 == 0) Ask("inputs", "GetInputList");
+                            if (tick % 3 == 1) AskChannels(); // events tell us at once; this is in case one was missed
+                        }
+                        reader.Join(ready ? 1000 : 100);
+                    }
+                }
+                catch (IOException) { }
+                catch (Exception e) { Program.Log("obs", e); }
+                socket = null; ready = false; live = ""; try { s.Abort(); } catch { } s.Dispose();
+                lock (data) channels.Clear();
+                bool refused = denied;
+                Publish(refused ? "denied" : "off");
+                wake.WaitOne(refused ? 15000 : 1000);
+            }
+        }
+
+        static void Send(int op, object d)
+        {
+            byte[] text = Encoding.UTF8.GetBytes(Hub.Json.Serialize(new Dictionary<string, object> { { "op", op }, { "d", d } }));
+            lock (sendLock)
+            {
+                ClientWebSocket s = socket;
+                if (s == null) throw new IOException("OBS is not connected");
+                try { using (var limit = new CancellationTokenSource(4000)) s.SendAsync(new ArraySegment<byte>(text), WebSocketMessageType.Text, true, limit.Token).Wait(); }
+                catch (Exception e) { throw new IOException("OBS connection: " + e.GetBaseException().Message, e); }
+            }
+        }
+
+        static void Ask(string id, string type, params object[] pairs)
+        {
+            var about = new Dictionary<string, object>();
+            for (int i = 0; i < pairs.Length; i += 2) about[(string)pairs[i]] = pairs[i + 1];
+            Send(6, new Dictionary<string, object> { { "requestType", type }, { "requestId", id }, { "requestData", about } });
+        }
+
+        static void AskChannels()
+        {
+            var now = new List<KeyValuePair<string, string>>();
+            lock (data) foreach (var c in channels) now.Add(new KeyValuePair<string, string>(c.Key, c.Value.Name));
+            foreach (var c in now) AskChannel(c.Key, c.Value);
+        }
+        static void AskChannel(string id, string name) { Ask("vol:" + id, "GetInputVolume", "inputName", name); Ask("mute:" + id, "GetInputMute", "inputName", name); }
+
+        static void Read(object o)
+        {
+            var s = (ClientWebSocket)o; var part = new ArraySegment<byte>(new byte[32768]);
+            try
+            {
+                while (true)
+                    using (var all = new MemoryStream())
+                    {
+                        WebSocketReceiveResult got;
+                        do
+                        {
+                            got = s.ReceiveAsync(part, CancellationToken.None).Result;
+                            if (got.MessageType == WebSocketMessageType.Close) { if ((int)(s.CloseStatus ?? 0) == 4009) denied = true; return; }
+                            all.Write(part.Array, 0, got.Count);
+                            if (all.Length > 16 * 1024 * 1024) return;
+                        } while (!got.EndOfMessage);
+                        lastReply = Environment.TickCount;
+                        var msg = Hub.Json.DeserializeObject(Encoding.UTF8.GetString(all.ToArray())) as Dictionary<string, object>;
+                        if (msg != null) Handle(msg);
+                    }
+            }
+            catch (AggregateException) { }
+            catch (IOException) { }
+            catch (ObjectDisposedException) { }
+            catch (Exception e) { Program.Log("obs reply", e); }
+        }
+
+        static object Get(object o, string key) { var d = o as Dictionary<string, object>; object v; return d != null && d.TryGetValue(key, out v) ? v : null; }
+        static bool Yes(object o) { return o is bool && (bool)o; }
+        static double Number(object o) { return o == null ? 0 : Convert.ToDouble(o, CultureInfo.InvariantCulture); }
+        static string Id(object thing, string kind) { return "obs-" + (Get(thing, kind + "Uuid") as string ?? Get(thing, kind + "Name") as string); } // older versions have names only
+        static string Hash(string text) { using (var sha = SHA256.Create()) return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(text))); }
+
+        static void Handle(Dictionary<string, object> msg)
+        {
+            int op = (int)Number(Get(msg, "op")); object d = Get(msg, "d");
+            if (op == 0)
+            {
+                var me = new Dictionary<string, object> { { "rpcVersion", 1 }, { "eventSubscriptions", Events } };
+                object puzzle = Get(d, "authentication");
+                if (puzzle != null)
+                {
+                    if (Settings.ObsPassword.Length == 0) { denied = true; return; }
+                    me["authentication"] = Hash(Hash(Settings.ObsPassword + Get(puzzle, "salt")) + Get(puzzle, "challenge"));
+                }
+                Send(1, me);
+            }
+            else if (op == 2) { ready = true; Ask("scenes", "GetSceneList"); Ask("inputs", "GetInputList"); Ask("stream", "GetStreamStatus"); }
+            else if (op == 5) Event(Get(d, "eventType") as string ?? "", Get(d, "eventData"));
+            else if (op == 7) Reply(Get(d, "requestId") as string ?? "", Yes(Get(Get(d, "requestStatus"), "result")), Get(d, "responseData"));
+        }
+
+        static void Event(string type, object d)
+        {
+            if (type == "InputVolumeMeters") { TakeLevels(Get(d, "inputs") as object[] ?? new object[0]); return; }
+            if (type == "CurrentProgramSceneChanged") { lock (data) active = Id(d, "scene"); Publish("on"); }
+            else if (type == "InputVolumeChanged") Update(Id(d, "input"), Fader(Number(Get(d, "inputVolumeMul"))), null);
+            else if (type == "InputMuteStateChanged") Update(Id(d, "input"), null, Yes(Get(d, "inputMuted")));
+            else if (type == "StreamStateChanged") TakeOutput(Get(d, "outputState") as string ?? "");
+            else if (type.StartsWith("Scene") || type == "CurrentSceneCollectionChanged") Ask("scenes", "GetSceneList");
+            else if (type == "InputCreated" || type == "InputNameChanged") Ask("inputs", "GetInputList");
+        }
+
+        static void Reply(string id, bool ok, object d)
+        {
+            if (!ok)
+            {
+                if (id == "start" || id == "stop") { liveTrouble = id == "start" ? "OBS couldn't go live. Check it on its PC." : live == "starting" ? "OBS is still going live. Try again in a moment." : "OBS couldn't end the stream. Check it on its PC."; Publish("on"); }
+                return;
+            }
+            if (id == "scenes")
+            {
+                object[] all = Get(d, "scenes") as object[] ?? new object[0];
+                lock (data)
+                {
+                    scenes = new List<object>(); sceneNames.Clear();
+                    for (int i = all.Length - 1; i >= 0; i--) // OBS lists them from the bottom up
+                    {
+                        string name = Get(all[i], "sceneName") as string ?? "", key = Id(all[i], "scene");
+                        sceneNames[key] = name; scenes.Add(new Dictionary<string, object> { { "id", key }, { "name", name } });
+                    }
+                    active = Get(d, "currentProgramSceneUuid") is string ? "obs-" + Get(d, "currentProgramSceneUuid") : "obs-" + Get(d, "currentProgramSceneName");
+                    if (!sceneNames.ContainsKey(active)) foreach (var s in sceneNames) if (s.Value == Get(d, "currentProgramSceneName") as string) { active = s.Key; break; }
+                }
+                Publish("on");
+            }
+            else if (id == "inputs")
+            {
+                lock (data)
+                {
+                    kinds.Clear();
+                    foreach (object x in Get(d, "inputs") as object[] ?? new object[0])
+                    {
+                        string key = Id(x, "input"); Channel c; kinds[key] = Get(x, "inputKind") as string ?? "";
+                        if (channels.TryGetValue(key, out c)) { c.Kind = kinds[key]; c.Name = Get(x, "inputName") as string ?? c.Name; }
+                    }
+                }
+                Publish("on");
+            }
+            else if (id == "stream") TakeStream(d);
+            else if (id.StartsWith("vol:")) Update(id.Substring(4), Fader(Number(Get(d, "inputVolumeMul"))), null);
+            else if (id.StartsWith("mute:")) Update(id.Substring(5), null, Yes(Get(d, "inputMuted")));
+        }
+
+        static void Update(string id, int? volume, bool? mute)
+        {
+            lock (data)
+            {
+                Channel c; if (!channels.TryGetValue(id, out c)) return;
+                if (volume.HasValue) c.Volume = volume.Value;
+                if (mute.HasValue) { c.Mute = mute.Value; c.HasMute = true; }
+            }
+            Publish("on");
+        }
+
+        // The meters come 20 times a second and name every sound that is part of what goes out, also inside nested scenes.
+        static void TakeLevels(object[] inputs)
+        {
+            var next = new Dictionary<string, float>(); var fresh = new List<KeyValuePair<string, string>>(); bool changed = false;
+            lock (data)
+            {
+                foreach (object x in inputs)
+                {
+                    string name = Get(x, "inputName") as string; if (name == null) continue;
+                    string id = Id(x, "input"); double peak = 0;
+                    foreach (object side in Get(x, "inputLevelsMul") as object[] ?? new object[0]) { var v = side as object[]; if (v != null && v.Length > 1) peak = Math.Max(peak, Number(v[1])); }
+                    next[id] = (float)peak;
+                    if (channels.ContainsKey(id)) continue;
+                    string kind; kinds.TryGetValue(id, out kind);
+                    channels[id] = new Channel { Name = name, Kind = kind }; fresh.Add(new KeyValuePair<string, string>(id, name)); changed = true;
+                }
+                foreach (string id in new List<string>(channels.Keys)) if (!next.ContainsKey(id)) { channels.Remove(id); changed = true; }
+                levels = next; levelsAt = Environment.TickCount;
+            }
+            foreach (var c in fresh) AskChannel(c.Key, c.Value);
+            if (changed) Publish("on");
+        }
+
+        public static void AddLevels(Dictionary<string, float> peaks)
+        {
+            lock (data) foreach (var l in levels) peaks[l.Key] = Environment.TickCount - levelsAt < 600 ? l.Value : 0;
+        }
+
+        // The same scale as the faders in OBS, so that both show the same position.
+        static int Fader(double mul)
+        {
+            double db = mul <= 0 ? -200 : 20 * Math.Log10(mul);
+            return db >= 0 ? 100 : db <= -96 ? 0 : (int)Math.Round((Math.Log10(102) - Math.Log10(6 - db)) / (Math.Log10(102) - Math.Log10(6)) * 100);
+        }
+        static double Mul(double at) { return at >= 1 ? 1 : at <= 0 ? 0 : Math.Pow(10, (6 - 102 * Math.Pow(17, -at)) / 20); }
+
+        static volatile string live = "", liveTrouble = "";
+        static long liveSince; static int changedAt, lastPress; static bool pressed, stopping;
+        static long NowMs { get { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; } }
+
+        static void TakeStream(object d)
+        {
+            bool on = Yes(Get(d, "outputActive")); int since = Environment.TickCount - changedAt;
+            if (on)
+            {
+                long began = NowMs - (long)Number(Get(d, "outputDuration"));
+                if (live != "live" && live != "reconnecting" || Math.Abs(began - liveSince) > 3000) liveSince = began;
+                if (live != "ending" || since > 20000) SetLive(Yes(Get(d, "outputReconnecting")) ? "reconnecting" : "live");
+            }
+            else if (live != "starting" || since > 30000) SetLive("offline");
+            Publish("on");
+        }
+
+        static void TakeOutput(string state)
+        {
+            if (state.EndsWith("_STARTING")) { stopping = false; SetLive("starting"); }
+            else if (state.EndsWith("_STARTED")) { liveSince = NowMs; SetLive("live"); }
+            else if (state.EndsWith("_RECONNECTING")) SetLive("reconnecting");
+            else if (state.EndsWith("_RECONNECTED")) SetLive("live");
+            else if (state.EndsWith("_STOPPING")) SetLive("ending");
+            else if (state.EndsWith("_STOPPED")) { bool failed = live == "starting" && !stopping; SetLive("offline"); if (failed) liveTrouble = "OBS couldn't go live. Check it on its PC."; }
+            Publish("on");
+        }
+
+        static void SetLive(string now)
+        {
+            if (now == live) return;
+            if (now == "live" || now == "starting") liveTrouble = "";
+            live = now; changedAt = Environment.TickCount;
+        }
+
+        public static bool OnAir { get { string l = live; return l.Length > 0 && l != "offline"; } }
+        public static object Live() { return new Dictionary<string, object> { { "state", live }, { "ms", live == "live" || live == "reconnecting" ? NowMs - liveSince : 0 } }; }
+
+        public static string GoLive(bool on)
+        {
+            if (!ready || live.Length == 0) return "OBS isn't connected.";
+            if (on ? live != "offline" : live == "offline" || live == "ending") return "";
+            if (pressed && Environment.TickCount - lastPress < 4000) return "OBS is still working on the last press.";
+            pressed = true; lastPress = Environment.TickCount; liveTrouble = ""; stopping = !on;
+            try { Ask(on ? "start" : "stop", on ? "StartStream" : "StopStream"); return ""; } catch (IOException) { return "OBS isn't connected."; }
+        }
+
+        public static bool Switch(string id)
+        {
+            string name; lock (data) if (!sceneNames.TryGetValue(id, out name)) return false;
+            if (!ready) return false;
+            try { Ask("scene", "SetCurrentProgramScene", "sceneName", name); return true; } catch (IOException) { return false; }
+        }
+
+        public static bool SetAudio(string id, float? volume, bool? mute)
+        {
+            Channel c; lock (data) if (!channels.TryGetValue(id, out c)) return false;
+            if (!ready) return false;
+            try
+            {
+                if (volume.HasValue) Ask("set", "SetInputVolume", "inputName", c.Name, "inputVolumeMul", Mul(Math.Round(volume.Value, 2)));
+                if (mute.HasValue) Ask("set", "SetInputMute", "inputName", c.Name, "inputMuted", mute.Value);
+                AskChannel(id, c.Name); return true; // shown once OBS says so, not before
+            }
+            catch (IOException) { return false; }
+        }
+
+        static void Publish(string status)
+        {
+            lock (data)
+            {
+                if (!Settings.Obs || status == "on" && (scenes == null || !ready)) return;
+                var d = new Dictionary<string, object> { { "status", status }, { "kind", "obs" }, { "host", Settings.ObsHost }, { "micLink", "" } };
+                if (status == "on")
+                {
+                    var list = new List<KeyValuePair<string, Channel>>();
+                    foreach (var c in channels) if (c.Value.Kind != null && c.Value.Volume >= 0 && c.Value.HasMute) list.Add(c);
+                    list.Sort(delegate(KeyValuePair<string, Channel> a, KeyValuePair<string, Channel> b)
+                    {
+                        int n = IsMic(b.Value).CompareTo(IsMic(a.Value)); if (n == 0) n = string.Compare(a.Value.Name, b.Value.Name, StringComparison.OrdinalIgnoreCase);
+                        return n != 0 ? n : string.CompareOrdinal(a.Key, b.Key);
+                    });
+                    var sources = new List<object>();
+                    foreach (var c in list) sources.Add(new Dictionary<string, object> { { "id", c.Key }, { "name", c.Value.Name }, { "vol", c.Value.Volume }, { "mute", c.Value.Mute }, { "mic", IsMic(c.Value) } });
+                    d["scenes"] = scenes; d["active"] = active; d["sources"] = sources;
+                    if (live.Length > 0) d["live"] = new Dictionary<string, object> { { "state", live }, { "since", liveSince }, { "trouble", liveTrouble } };
+                }
+                Hub.SetStreamlabs(d);
+            }
+        }
+        static bool IsMic(Channel c) { return c.Kind.EndsWith("_input_capture"); } // the sound input of Windows, a Mac or Linux
+    }
+
+    // Whichever streaming app was chosen. The page gets both in the same shape.
+    static class Studio
+    {
+        public static string Name { get { return Settings.Obs ? "OBS" : "Streamlabs"; } }
+        public static bool OnAir { get { return Settings.Obs ? Obs.OnAir : Streamlabs.OnAir; } }
+        public static object Live() { return Settings.Obs ? Obs.Live() : Streamlabs.Live(); }
+        public static string GoLive(bool on) { return Settings.Obs ? Obs.GoLive(on) : Streamlabs.GoLive(on); }
+        public static bool Switch(string id) { return Settings.Obs ? Obs.Switch(id) : Streamlabs.Switch(id); }
+        public static bool SetAudio(string id, float? volume, bool? mute) { return Settings.Obs ? Obs.SetAudio(id, volume, mute) : Streamlabs.SetAudio(id, volume, mute); }
+        public static void Reconnect() { Streamlabs.Reconnect(); if (Settings.Obs) { Chat.Found(""); Obs.Reconnect(); } MicLink.Reconnect(); }
     }
 
     // ---------------------------------------------------------------- updates
@@ -1359,13 +1707,13 @@ namespace DeskMixer
         // Gives the reason when it can't start. Otherwise it works on in the background and the app restarts by itself.
         public static string Install()
         {
-            if (Streamlabs.OnAir) return "You're live. Update after your stream, because the mixer restarts.";
+            if (Studio.OnAir) return "You're live. Update after your stream, because the mixer restarts.";
             if (!Monitor.TryEnter(one)) return "An update is already being installed.";
             try
             {
                 if (status == "working") return "An update is already being installed.";
                 if (latest.Length == 0 && !Look()) return "Couldn't reach GitHub to look for an update.";
-                if (Settings.MicLink.Length > 0 && Settings.StreamHost.Length > 0) MicLink.Post("/api/update", "{}"); // the Desk Mixer on the Streamlabs PC too
+                if (!Settings.Obs && Settings.MicLink.Length > 0 && Settings.StreamHost.Length > 0) MicLink.Post("/api/update", "{}"); // the Desk Mixer on the Streamlabs PC too
                 if (latest.Length == 0) return "";
                 Step("download", 0);
             }
@@ -1737,7 +2085,7 @@ namespace DeskMixer
             {
                 int clients; lock (Hub.Sync) clients = Hub.Clients;
                 Uri address;
-                if (clients == 0 || Settings.StreamHost.Length == 0 || !Read(Settings.MicLink, out address)) { wake.WaitOne(500); continue; }
+                if (clients == 0 || Settings.Obs || Settings.StreamHost.Length == 0 || !Read(Settings.MicLink, out address)) { wake.WaitOne(500); continue; }
                 string problem = "off";
                 try { problem = Listen(address); }
                 catch (IOException) { }
@@ -1786,7 +2134,7 @@ namespace DeskMixer
                     while ((line = r.ReadLine()) != null)
                     {
                         int clients; lock (Hub.Sync) clients = Hub.Clients;
-                        if (clients == 0 || address.OriginalString != Settings.MicLink) break;
+                        if (clients == 0 || Settings.Obs || address.OriginalString != Settings.MicLink) break;
                         if (line.StartsWith("event: ")) { kind = line.Substring(7); continue; }
                         if (!line.StartsWith("data: ") || kind == "ping") continue;
                         var data = Hub.Json.DeserializeObject(line.Substring(6)) as Dictionary<string, object>;
@@ -2231,10 +2579,10 @@ namespace DeskMixer
                 else { Chat.Join(channel); Say(s, "200 OK", true); }
             }
             else if (post && r.Path == "/api/music") { string no = Music.Press(Text(body, "do")); if (no.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(no)); }
-            else if (!post && r.Path == "/api/live") Say(s, "200 OK", Streamlabs.Live());
+            else if (!post && r.Path == "/api/live") Say(s, "200 OK", Studio.Live());
             else if (post && r.Path == "/api/live")
             {
-                object on; string trouble = body.TryGetValue("on", out on) && on is bool ? Streamlabs.GoLive((bool)on) : "Say whether to start or stop.";
+                object on; string trouble = body.TryGetValue("on", out on) && on is bool ? Studio.GoLive((bool)on) : "Say whether to start or stop.";
                 if (trouble.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(trouble));
             }
             else if (!post && r.Path == "/api/welcome" && local) Say(s, "200 OK", Settings.Welcomed);
@@ -2272,6 +2620,12 @@ namespace DeskMixer
                 Uri check;
                 if (host.Length > 0 && (host.IndexOfAny(new[] { '/', '@', '?', '#', ' ' }) >= 0 || !Uri.TryCreate("ws://" + host + "/", UriKind.Absolute, out check)))
                     { Say(s, "400 Bad Request", Error("That address doesn't look right. It should look like 192.168.1.20.")); return; }
+                if (Text(body, "app") == "obs")
+                {
+                    if (token.Length > 0) Settings.ObsPassword = token; // OBS can also be set to need none; left alone when empty
+                    Settings.ObsHost = host; Settings.Obs = true;
+                    Settings.Save(); Studio.Reconnect(); Say(s, "200 OK", true); return;
+                }
                 if (host.Length > 0 && token.Length == 0 && Settings.StreamToken.Length == 0) { Say(s, "400 Bad Request", Error("Paste the API token too.")); return; }
                 // The mic level link: left alone when empty, removed with "-" or when Streamlabs is on this PC.
                 string mic = Text(body, "mic").Trim();
@@ -2281,7 +2635,8 @@ namespace DeskMixer
                 Settings.StreamHost = host;
                 if (host.Length == 0) Settings.StreamToken = ""; else if (token.Length > 0) Settings.StreamToken = token;
                 if (host.Length == 0 || mic == "-") Settings.MicLink = ""; else if (mic.Length > 0) Settings.MicLink = mic;
-                Settings.Save(); Streamlabs.Reconnect(); MicLink.Reconnect();
+                Settings.Obs = false;
+                Settings.Save(); Studio.Reconnect();
                 Say(s, "200 OK", true);
             }
             else if (post && r.Path == "/api/set")
@@ -2295,13 +2650,13 @@ namespace DeskMixer
                 }
                 if (body.TryGetValue("mute", out mute) && mute is bool) m = (bool)mute;
                 if (Text(body, "kind") != "str") AudioEngine.Set(Text(body, "kind"), Text(body, "id"), v, m);
-                else if (!Streamlabs.SetAudio(Text(body, "id"), v, m)) { Say(s, "503 Unavailable", Error("Streamlabs isn't connected")); return; }
+                else if (!Studio.SetAudio(Text(body, "id"), v, m)) { Say(s, "503 Unavailable", Error(Studio.Name + " isn't connected")); return; }
                 Say(s, "200 OK", true);
             }
             else if (post && r.Path == "/api/scene")
             {
-                if (Streamlabs.Switch(Text(body, "id"))) Say(s, "200 OK", true);
-                else Say(s, "503 Unavailable", Error("Streamlabs isn't connected"));
+                if (Studio.Switch(Text(body, "id"))) Say(s, "200 OK", true);
+                else Say(s, "503 Unavailable", Error(Studio.Name + " isn't connected"));
             }
             else Say(s, "404 Not Found", Error("Not found"));
         }
@@ -2400,6 +2755,8 @@ namespace DeskMixer
         public static volatile bool Welcomed; // the first-time questions have been answered, or this PC had Desk Mixer before they existed
         public static volatile string UsualOutput = "", UsualName = "";
         public static volatile string StreamHost = "", StreamToken = ""; // Streamlabs on another PC; the token is stored encrypted for this Windows user
+        public static volatile bool Obs; // OBS instead of Streamlabs
+        public static volatile string ObsHost = "", ObsPassword = ""; // empty means this PC; the password is stored encrypted
         public static volatile string ChatChannel = "";
         public static volatile bool CheckUpdates = true;
         public static volatile string MicLink = ""; // that PC's Desk Mixer, for its microphone level; stored encrypted too
@@ -2425,6 +2782,10 @@ namespace DeskMixer
                     StreamToken = Unlock((string)token);
                     StreamHost = (string)host;
                 }
+                object app0, own;
+                if (d.TryGetValue("studio", out app0)) Obs = app0 as string == "obs";
+                if (d.TryGetValue("obsHost", out own)) ObsHost = own as string ?? "";
+                if (d.TryGetValue("obsPassword", out own)) try { ObsPassword = Unlock((string)own); } catch (CryptographicException) { }
                 object check; if (d.TryGetValue("checkUpdates", out check) && check is bool) CheckUpdates = (bool)check;
                 object chat; if (d.TryGetValue("chat", out chat)) ChatChannel = Chat.Clean((string)chat) ?? "";
                 object mic;
@@ -2497,6 +2858,9 @@ namespace DeskMixer
                 d["streamHost"] = StreamHost;
                 d["streamToken"] = Lock(StreamToken);
             }
+            if (Obs) d["studio"] = "obs";
+            if (ObsHost.Length > 0) d["obsHost"] = ObsHost;
+            if (ObsPassword.Length > 0) d["obsPassword"] = Lock(ObsPassword);
             if (ChatChannel.Length > 0) d["chat"] = ChatChannel;
             if (MicLink.Length > 0) d["micLink"] = Lock(MicLink);
             lock (Discord)
@@ -2556,6 +2920,7 @@ namespace DeskMixer
                 Voicemeeter.Start();
                 FixAudio.Start();
                 Streamlabs.Start();
+                Obs.Start();
                 MicLink.Status = Settings.MicLink.Length > 0 ? "connecting" : "";
                 MicLink.Start();
                 Music.Start();
