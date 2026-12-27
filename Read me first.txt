@@ -4,7 +4,7 @@ Volume for every app on your PC, plus your mic, Streamlabs scenes and Discord mu
 from this PC or from a phone or iPad on the same network.
 Needs Windows 10 or 11. Streamlabs, Discord and Voicemeeter are all optional.
 
-Extras you can turn on under Customize: a button to start and stop your stream with a
+Extras you can turn on under Menu, Customize: a button to start and stop your stream with a
 timer, Twitch chat, and music controls.
 
 INSTALL

@@ -40,7 +40,7 @@ if not exist "%NEW%" goto swapped
 set /a TRIES+=1
 if %TRIES% lss 10 goto swap
 echo Desk Mixer is still open and could not be replaced. Quit it from its icon by the clock, then run Setup again.
-if defined UPDATE start "" "%DEST%\DeskMixer.exe" /quiet
+if defined UPDATE powershell -NoProfile -Command "Start-Process -FilePath ($env:LOCALAPPDATA+'\DeskMixer\DeskMixer.exe') -ArgumentList '/quiet','/wait'" || start "" "%DEST%\DeskMixer.exe" /quiet /wait
 if not defined UPDATE pause
 exit /b 1
 :swapped
@@ -49,5 +49,6 @@ powershell -NoProfile -Command "$s=New-Object -ComObject WScript.Shell; foreach(
 start "" "%DEST%\DeskMixer.exe"
 exit /b 0
 :quiet
-start "" "%DEST%\DeskMixer.exe" /quiet /wait
+rem Not with "start": that hands on the ports of the version that began the update, and phones and iPads would lose their link.
+powershell -NoProfile -Command "Start-Process -FilePath ($env:LOCALAPPDATA+'\DeskMixer\DeskMixer.exe') -ArgumentList '/quiet','/wait'" || start "" "%DEST%\DeskMixer.exe" /quiet /wait
 exit /b 0

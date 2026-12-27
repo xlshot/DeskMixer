@@ -182,9 +182,19 @@ dialog p{margin:0 0 14px}
 #updBtn{border-color:#8fd3a8;color:#b9f3cc}#updBtn::before{content:"";width:8px;height:8px;border-radius:50%;background:#6fe39a;display:inline-block;margin-right:8px}
 #updNotes{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.4;max-height:34vh;overflow-y:auto;overflow-wrap:anywhere}#updNotes:empty{display:none}#updNotes li{margin-bottom:4px}
 #updSaid{margin:0 0 14px;font-size:15px;line-height:1.35}#updSaid:empty{display:none}
-#version{font-size:14px;color:var(--soft);white-space:nowrap}#version:empty{display:none}
+#updCheck{padding:0 12px;font-size:14px;line-height:1.15;white-space:nowrap}#updCheck small{display:block;font-size:12px;color:var(--soft)}
+@media (max-width:480px){#editBar{padding-inline:12px}#editBar .acts{gap:6px}#editBar .acts button{padding:0 9px}}
+#updBar{height:12px;margin:0 0 10px;border-radius:6px;background:var(--slot);box-shadow:inset 0 1px 3px #000;overflow:hidden}
+#updBar i{display:block;height:100%;width:0;border-radius:6px;background:linear-gradient(90deg,#3f9d63,#6fe39a);transition:width .4s}
+#updBar.slow i{transition:width 25s cubic-bezier(.1,.6,.3,1)}
 
-@media (max-width:900px){header:has(#updBtn:not([hidden])) #phoneBtn{display:none}}
+@media (max-height:450px){#updNotes{max-height:18vh}}
+
+/* Menu: everything that isn't needed in the middle of a stream */
+#menuBtn{display:flex;align-items:center;gap:9px}#menuBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#menuBox{position:fixed;margin:0;inset:auto;width:min(270px,calc(100vw - 24px));padding:8px;border-radius:16px;overflow-y:auto}#menuBox::backdrop{background:#05060766;backdrop-filter:none}
+#menuBox button{display:block;width:100%;min-height:48px;padding:0 14px;border:0;border-radius:10px;background:none;text-align:left;font-size:17px}
+#menuBox button:hover{background:#ffffff17}#menuBox button+button{margin-top:2px}
 
 /* Start and stop with a timer: one button in the top bar, off until someone turns it on */
 #airBox{position:relative;display:flex}
@@ -199,7 +209,7 @@ dialog p{margin:0 0 14px}
 #airNote{position:absolute;z-index:20;top:calc(100% + 8px);right:0;width:max-content;max-width:min(270px,calc(100vw - 32px));margin:0;padding:9px 13px;border-radius:11px;border:1px solid #6a747e;background:#23282e;box-shadow:0 10px 28px #000c;font-size:14px;line-height:1.3;color:var(--ink)}
 .edit #airBtn:not(.on){color:var(--soft)}.edit #airBtn.on{border-color:var(--focus);color:var(--focus)}
 @media (min-width:740px) and (max-width:900px){header .acts{gap:6px}header .plain{padding:0 9px;font-size:14px;white-space:nowrap}#airBtn{gap:7px}}
-@media (min-width:740px) and (max-width:820px){body:not(.app) header:has(#airBox:not([hidden])):has(#phoneBtn:not([hidden])) h1,.app:not(.lean) header:has(#airBox:not([hidden])):has(#phoneBtn:not([hidden])) h1{display:none}header .acts{margin-left:auto}}
+@media (min-width:740px) and (max-width:820px){header .acts{margin-left:auto}}
 
 /* Chat: the only thing on a wide screen that scrolls up and down, and only inside its own box */
 #desk .chat,.chat{--c:#b98cff;display:flex;flex-direction:column;gap:8px;position:relative;padding:10px}
@@ -389,10 +399,11 @@ body.busy{user-select:none;-webkit-user-select:none}
 </head>
 <body>
 <div id="aura"></div>
-<header><canvas id="ribbon" aria-hidden="true"></canvas><div class="bar"><h1>Desk Mixer</h1><div class="acts"><div id="airBox" hidden><button class="plain" id="airBtn" type="button"></button><p id="airNote" role="status" hidden></p></div><button class="plain" id="updBtn" type="button" hidden>Update</button><button class="plain" id="fixBtn">Fix audio</button><button class="plain" id="othersBtn" hidden>Other devices</button><button class="plain" id="editBtn" aria-pressed="false">Customize</button><button class="plain" id="phoneBtn" hidden>Phone or iPad</button></div></div></header>
+<header><canvas id="ribbon" aria-hidden="true"></canvas><div class="bar"><h1>Desk Mixer</h1><div class="acts"><div id="airBox" hidden><button class="plain" id="airBtn" type="button"></button><p id="airNote" role="status" hidden></p></div><button class="plain" id="updBtn" type="button" hidden>Update</button><button class="plain" id="menuBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Menu</button></div></div></header>
+<dialog id="menuBox" aria-label="Menu"><button id="fixBtn" type="button">Fix audio</button><button id="othersBtn" type="button" hidden>Other devices</button><button id="editBtn" type="button">Customize</button><button id="phoneBtn" type="button" hidden>Phone or iPad</button><button id="slBtn" type="button" hidden>Connection</button></dialog>
 <div id="notice" role="alert" hidden></div>
 <main>
-  <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Streamlabs scenes</h2><button class="link" id="slBtn" hidden>Connection</button></div><p class="note" id="sceneNote">Looking for Streamlabs Desktop…</p><div id="sceneList"></div></section>
+  <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Streamlabs scenes</h2></div><p class="note" id="sceneNote">Looking for Streamlabs Desktop…</p><div id="sceneList"></div></section>
   <div id="deskWrap"><button class="turn" id="turnBack" type="button" aria-label="Show earlier channels" hidden></button><button class="turn" id="turnOn" type="button" aria-label="Show more channels" hidden></button>
   <div id="desk" class="rows">
     <section id="secMic" aria-labelledby="hm"><div class="head"><h2 id="hm">Microphone</h2></div><p class="note" id="micNote" hidden>No microphone is connected.</p><div class="rows bank" id="mainMic"></div></section>
@@ -414,7 +425,7 @@ body.busy{user-select:none;-webkit-user-select:none}
   </div></div>
   <div id="others"><div class="head" id="othersHead"><h2>Other devices</h2></div><details id="moreMics" hidden><summary></summary><div class="rows"></div></details><details id="moreOuts" hidden><summary></summary><div class="rows"></div></details></div>
 </main>
-<div id="editBar" role="region" aria-label="Customize" hidden><p id="editHelp">Tap to hide or show. Drag to move.</p><div class="acts"><span id="version"></span><button class="plain" id="updEdit" type="button" hidden></button><button class="plain" id="helloBtn" hidden>Setup</button><button class="plain" id="resetBtn">Reset layout</button><button class="go" id="doneBtn">Done</button></div></div>
+<div id="editBar" role="region" aria-label="Customize" hidden><p id="editHelp">Tap to hide or show. Drag to move.</p><div class="acts"><button class="plain" id="updCheck" type="button"><small id="version"></small><span id="updLook" aria-live="polite">Check for updates</span></button><button class="plain" id="updEdit" type="button" hidden></button><button class="plain" id="helloBtn" hidden>Setup</button><button class="plain" id="resetBtn">Reset layout</button><button class="go" id="doneBtn">Done</button></div></div>
 <div id="say" aria-live="polite"></div>
 <dialog id="phone" aria-labelledby="hp">
   <h2 id="hp">Use on your phone or iPad</h2>
@@ -433,10 +444,10 @@ body.busy{user-select:none;-webkit-user-select:none}
   <label class="use"><input type="checkbox" id="useMu"><span><b>Music controls</b>Play, pause and skip in Spotify and most players</span></label>
   <label class="use"><input type="checkbox" id="useCh"><span><b>Twitch chat</b>Read your chat next to the faders</span></label>
   <label class="use"><input type="checkbox" id="usePh"><span><b>Phone or iPad</b>Use the mixer from there, on the same network</span></label></div>
-  <p class="note">You can change this later under Customize.</p>
+  <p class="note">You can change this later: Menu, then Customize.</p>
   <div class="acts"><button class="plain" type="button" id="helloSkip">Skip</button><button class="go">Continue</button></div>
 </form></dialog>
-<dialog id="upd" aria-labelledby="hup"><h2 id="hup"></h2><p class="note" id="updHave"></p><ul id="updNotes"></ul><p id="updSaid" role="status"></p><div class="acts"><button class="plain" type="button" id="updLater">Later</button><button class="go" type="button" id="updGo">Update now</button></div></dialog>
+<dialog id="upd" aria-labelledby="hup"><h2 id="hup"></h2><p class="note" id="updHave"></p><ul id="updNotes"></ul><div id="updBar" role="progressbar" aria-label="Update progress" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div><p id="updSaid" role="status"></p><div class="acts"><button class="plain" type="button" id="updLater">Later</button><button class="go" type="button" id="updGo">Update now</button></div></dialog>
 <dialog id="airAsk" aria-labelledby="haa"><h2 id="haa"></h2><div class="acts"><button class="plain" type="button" id="airNo">Cancel</button><button class="go" type="button" id="airYes"></button></div></dialog>
 <dialog id="talkPick" aria-labelledby="htp"><h2 id="htp">Which one is your mic?</h2><p class="note">Talk to turns this one on and off for your stream.</p><div id="talkMics"></div><div class="acts"><button class="plain" type="button" id="talkClose">Cancel</button></div></dialog>
 <dialog id="fixBox" aria-labelledby="hfx"><div class="head"><h2 id="hfx">Fix audio</h2><button class="plain" id="fixClose" type="button">Close</button></div>
@@ -3074,7 +3085,7 @@ function devices(kind, list, main, more, note, word) {
   list = sorted(kind, list);
   const top = list.filter(onDesk), rest = list.filter(d => !onDesk(d));
   $(note).hidden = top.length > 0;
-  $(note).textContent = list.length ? 'Hidden. Find it under Other devices.' : word === 'output' ? 'No speakers or headphones are connected.' : 'No microphone is connected.';
+  $(note).textContent = list.length ? 'Hidden. Find it under Menu, Other devices.' : word === 'output' ? 'No speakers or headphones are connected.' : 'No microphone is connected.';
   fillRows($(main), kind, top);
   $(more).hidden = !rest.length;
   $(more).firstElementChild.textContent = rest.length + ' other ' + word + (rest.length > 1 ? 's' : '');
@@ -3100,12 +3111,12 @@ function renderScenes(s) {
   const all = s.status === 'on' ? sorted('scene', s.scenes) : [], off = c => isHidden('scene:' + c.id);
   const list = edit ? all : all.filter(c => !off(c));
   $('sceneNote').hidden = list.length > 0;
-  $('sceneNote').textContent = all.length ? 'All your scenes are hidden. Choose Customize to bring them back.'
+  $('sceneNote').textContent = all.length ? 'All your scenes are hidden. Choose Menu, then Customize to bring them back.'
     : s.status === 'on' ? 'This scene collection is empty.'
     : s.status === 'connecting' ? 'Streamlabs Desktop is still loading…'
     : s.status === 'denied' ? 'Streamlabs Desktop didn’t accept the API token. Copy it again from its Remote Control settings, then update it in Connection.'
     : s.host ? 'Can’t reach Streamlabs Desktop at ' + s.host + '. Check that it’s open there and that “Allow third party connections” is on.'
-    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If it runs on another PC, choose Connection.' : '');
+    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If it runs on another PC, choose Menu, then Connection.' : '');
   if (pendingScene && (s.active === pendingScene || s.status !== 'on')) pendingScene = null;
   place($('sceneList'), list.map(c => {
     let k = cells.get(c.id);
@@ -3167,7 +3178,7 @@ function renderTalk() {
   if ($('tNote').textContent !== text) $('tNote').textContent = text;
   $('tNote').hidden = !text; $('talkMicBtn').hidden = !inputs.length || !!talkMic() && inputs.length < 2; $('talk').inert = edit;
 }
-async function until(test) { for (let i = 0; i < 40; i++) { if (test()) return true; await new Promise(r => setTimeout(r, 100)); } return false; }
+async function until(test, tries = 40) { for (let i = 0; i < tries; i++) { if (test()) return true; await new Promise(r => setTimeout(r, 100)); } return false; }
 async function talkTo(id) {
   if (talking) return;
   const mic = talkMic(); if (!mic) return pickMic(id);
@@ -3195,19 +3206,44 @@ $('talkClose').onclick = () => $('talkPick').close();
 for (const id in TALK) $(id).onclick = () => talkTo(id);
 
 // ---- Updates
-let myVersion = '';
+let myVersion = '', updGone = 0, updWas = false; // updGone: when the connection dropped because the new version is taking over
+const STEPS = {download: ['Downloading', p => p / 2], check: ['Checking the download', () => 53], build: ['Building it on this PC', () => 85], restart: ['Restarting the mixer', () => 92], done: ['Done', () => 100]};
+const updating = () => !!state && !!state.update && state.update.status === 'working' && (!updGone || performance.now() - updGone < 60000);
+function showStep(name, percent) {
+  const n = Object.keys(STEPS).indexOf(name), [word, at] = STEPS[name], width = Math.round(at(percent || 0)), bar = $('updBar');
+  bar.hidden = false; bar.classList.toggle('slow', name === 'build'); bar.firstChild.style.width = width + '%'; bar.setAttribute('aria-valuenow', width); bar.setAttribute('aria-valuetext', word);
+  const said = name === 'done' ? 'Done. Opening the new version…' : 'Step ' + (n + 1) + ' of 4: ' + word + '…'; if ($('updSaid').textContent !== said) $('updSaid').textContent = said;
+}
 function renderUpdate() {
   const u = state.update; if (!u) return;
-  if (!myVersion) myVersion = u.current; else if (myVersion !== u.current) return location.reload(); // Desk Mixer was updated: get its new page too
+  if (!myVersion) myVersion = u.current; else if (myVersion !== u.current) { // Desk Mixer was updated: get its new page too
+    if (!$('upd').open || $('updBar').hidden) return location.reload();
+    if (updGone !== -1) { updGone = -1; showStep('done'); setTimeout(() => location.reload(), 700); }
+    return;
+  }
   const has = u.status !== 'none' && !!u.latest, working = u.status === 'working';
-  $('updBtn').hidden = !has || !local || edit; $('updEdit').hidden = !has; $('updEdit').textContent = 'Update to ' + u.latest; $('version').textContent = has ? '' : 'Version ' + u.current;
-  $('hup').textContent = 'Desk Mixer ' + u.latest + ' is ready'; $('updHave').textContent = 'You have ' + u.current + '. Your settings and layout stay as they are.';
+  $('updBtn').hidden = !has || !local || edit; $('updEdit').hidden = !has; $('updEdit').textContent = working ? 'Updating…' : 'Update to ' + u.latest; $('updBtn').textContent = working ? 'Updating…' : 'Update'; $('updCheck').hidden = has; $('version').textContent = 'Version ' + u.current;
+  $('hup').textContent = working ? 'Updating to ' + u.latest : has ? 'Desk Mixer ' + u.latest + ' is ready' : 'Update'; $('updHave').textContent = 'You have ' + u.current + '. Your settings and layout stay as they are.';
   const lines = (u.notes || '').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).map(l => l.replace(/^\s*[-*]\s+|^#+\s*/, '').replace(/[*`]/g, '').trim()).filter(Boolean);
   if ($('updNotes').dataset.text !== u.notes) { $('updNotes').dataset.text = u.notes; $('updNotes').replaceChildren(...lines.map(l => { const li = document.createElement('li'); li.textContent = l; return li; })); }
-  $('updGo').disabled = working; $('updGo').textContent = u.status === 'failed' ? 'Try again' : 'Update now';
-  if (working) $('updSaid').textContent = 'Updating. This takes about a minute, and the mixer comes back by itself.'; else if (u.trouble) $('updSaid').textContent = u.trouble;
+  $('updGo').disabled = working; $('updGo').hidden = working; $('updLater').textContent = working ? 'Hide' : 'Later'; $('updGo').textContent = u.status === 'failed' ? 'Try again' : 'Update now';
+  if (working) { if (updGone) showStep('restart'); else if (STEPS[u.step]) showStep(u.step, u.percent); }
+  else {
+    $('updBar').hidden = true; $('updBar').firstChild.style.width = 0;
+    if (u.trouble) $('updSaid').textContent = u.trouble;
+    else if (updWas) $('updSaid').textContent = 'The new version didn’t start. You still have ' + u.current + '.'; // the old one came back
+  }
+  updWas = working;
 }
 const openUpdate = () => { $('updSaid').textContent = state.update.trouble || ''; renderUpdate(); $('upd').showModal(); };
+$('updCheck').onclick = async () => {
+  const say = (t, ms) => { $('updLook').textContent = t; if (ms) setTimeout(() => { $('updLook').textContent = 'Check for updates'; $('updCheck').disabled = false; }, ms); };
+  $('updCheck').disabled = true; say('Checking…');
+  try {
+    await post('/api/update/check', {}); await until(() => state.update.status !== 'none', 5);
+    if (state.update.status !== 'none') { say('Check for updates'); $('updCheck').disabled = false; if (edit) openUpdate(); } else say('You’re up to date', 5000);
+  } catch (e) { say('Can’t reach ' + (e.status ? 'GitHub' : 'the PC'), 5000); }
+};
 $('updBtn').onclick = openUpdate; $('updEdit').onclick = openUpdate; $('updLater').onclick = () => $('upd').close();
 $('updGo').onclick = async () => {
   $('updSaid').textContent = ''; $('updGo').disabled = true;
@@ -3374,11 +3410,11 @@ function render() {
   devices('out', a.outputs, 'mainOut', 'moreOuts', 'outNote', 'output');
   const sl = state.streamlabs, stream = sorted('str', sl.status === 'on' && sl.sources || []), heard = stream.filter(d => !isHidden('str:' + d.id));
   $('strNote').hidden = edit ? stream.length > 0 : heard.length > 0;
-  $('strNote').textContent = stream.length ? 'All hidden. Choose Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when Streamlabs Desktop is connected.';
+  $('strNote').textContent = stream.length ? 'All hidden. Choose Menu, then Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when Streamlabs Desktop is connected.';
   fillRows($('stream'), 'str', edit ? stream : heard);
   const apps = sorted('app', a.apps), shown = apps.filter(d => !isHidden('app:' + d.id)), away = apps.length - shown.length;
   $('appNote').hidden = edit || shown.some(x => x.id !== 'system');
-  $('appNote').textContent = away ? away + (away > 1 ? ' apps are' : ' app is') + ' hidden. Choose Customize to bring ' + (away > 1 ? 'them' : 'it') + ' back.' : 'The next app that plays sound shows up here';
+  $('appNote').textContent = away ? away + (away > 1 ? ' apps are' : ' app is') + ' hidden. Choose Menu, then Customize to bring ' + (away > 1 ? 'them' : 'it') + ' back.' : 'The next app that plays sound shows up here';
   fillRows($('apps'), 'app', edit ? apps : shown);
   strips.forEach((s, k) => { if (!s.used) strips.delete(k); });
   fit();
@@ -3508,11 +3544,21 @@ function setEdit(on) {
   if (dragging) return;
   edit = on; undo = null; resetLabel();
   document.body.classList.toggle('edit', on); $('editBar').hidden = !on;
-  $('editBtn').textContent = on ? 'Done' : 'Customize'; $('editBtn').setAttribute('aria-pressed', on);
+  $('editBtn').textContent = on ? 'Done customizing' : 'Customize';
   render();
 }
 $('editBtn').onclick = () => setEdit(!edit);
-$('doneBtn').onclick = () => { setEdit(false); $('editBtn').focus({preventScroll: true}); };
+$('menuBtn').prepend(svg('<path d="M4 7h16M4 12h16M4 17h16"/>'));
+$('menuBtn').onclick = () => {
+  const box = $('menuBox'), r = $('menuBtn').getBoundingClientRect(), top = Math.max(8, r.bottom + 8), wide = document.documentElement.clientWidth;
+  box.style.top = top + 'px'; box.style.right = Math.max(12, wide - r.right) + 'px'; box.style.maxHeight = innerHeight - top - 8 + 'px';
+  if (r.right < 290) { box.style.right = 'auto'; box.style.left = Math.max(12, r.left) + 'px'; } else box.style.left = 'auto';
+  box.showModal(); $('menuBtn').setAttribute('aria-expanded', 'true');
+};
+$('menuBox').addEventListener('close', () => $('menuBtn').setAttribute('aria-expanded', 'false'));
+$('menuBox').addEventListener('click', e => { if (e.target === $('menuBox') || e.target.closest('button')) $('menuBox').close(); }, true); // before the button's own window opens. A tap beside the menu only closes it
+addEventListener('resize', () => $('menuBox').open && $('menuBox').close());
+$('doneBtn').onclick = () => { setEdit(false); $('menuBtn').focus({preventScroll: true}); };
 $('resetBtn').onclick = () => { const back = undo; undo = back ? null : JSON.parse(JSON.stringify(layout)); useLayout(back); resetLabel(); save(); render(); };
 addEventListener('keydown', e => { if (e.key === 'Escape' && edit && !document.querySelector('dialog[open]')) setEdit(false); });
 
@@ -3557,7 +3603,7 @@ async function connect() {
   lastBeat = Date.now();
   events = new EventSource('/api/events');
   const beat = () => { lastBeat = Date.now(); notice(''); };
-  events.addEventListener('state', e => { beat(); state = JSON.parse(e.data); if (state.streamlabs) { render(); greet(); } });
+  events.addEventListener('state', e => { beat(); updGone = 0; state = JSON.parse(e.data); if (state.streamlabs) { render(); greet(); } });
   events.addEventListener('meters', e => {
     beat(); const m = JSON.parse(e.data);
     meters = m; strips.forEach(showLevel); light();
@@ -3567,12 +3613,16 @@ async function connect() {
   events.onerror = lost;
 }
 async function lost() {
-  notice('Lost the connection. Check that Desk Mixer is running on your PC.');
+  if (updating()) { updGone = updGone || performance.now(); renderUpdate(); } // the new version is taking over
+  else {
+    notice('Lost the connection. Check that Desk Mixer is running on your PC.');
+    if (updGone > 0) $('updSaid').textContent = 'Desk Mixer hasn’t come back yet. Open it on your PC.';
+  }
   if (events.readyState !== EventSource.CLOSED) return; // the browser is already retrying
   try { await pair(); } catch (e) { if (e.status === 403) { notice('This device isn’t paired any more. Scan a new code from Desk Mixer on your PC.'); return; } }
   setTimeout(connect, 2000);
 }
-setInterval(() => { if (events && events.readyState !== EventSource.CLOSED && Date.now() - lastBeat > 12000) { notice('Lost the connection. Reconnecting…'); connect(); } }, 3000);
+setInterval(() => { if (events && events.readyState !== EventSource.CLOSED && Date.now() - lastBeat > 12000) { if (!updating()) notice('Lost the connection. Reconnecting…'); connect(); } }, 3000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && events && Date.now() - lastBeat > 3000) connect(); });
 
 function pair() { return local ? Promise.resolve() : location.hash.length > 1 ? post('/api/pair', {key: location.hash.slice(1)}) : Promise.resolve(); }
@@ -3605,7 +3655,7 @@ if (local) {
   $('slBtn').hidden = false;
   $('slBtn').onclick = () => { const h = state && state.streamlabs ? state.streamlabs.host || '' : ''; where().value = h ? 'there' : 'here'; $('slHost').value = h; $('slToken').value = ''; $('slToken').placeholder = h ? 'Saved. Leave empty to keep it' : '';
     const mic = state && state.streamlabs && state.streamlabs.micLink || ''; $('slMic').value = ''; $('slMic').placeholder = mic ? 'Saved. Leave empty to keep it' : 'http://192.168.1.20:8771/#…';
-    $('slMicNote').textContent = {'': 'Shows your mic, Discord and other channels moving on Stream audio. Run Desk Mixer on that PC, choose Phone or iPad, turn on access, and paste its link here.', on: 'Levels: connected. Type - to remove it.', connecting: 'Levels: connecting…', off: 'Levels: can’t reach Desk Mixer on that PC. Check that it’s running.', denied: 'Levels: that PC no longer accepts the link. Paste its new one.'}[mic]; err(''); shown(); $('sl').showModal(); };
+    $('slMicNote').textContent = {'': 'Shows your mic, Discord and other channels moving on Stream audio. Run Desk Mixer on that PC, choose Menu, then Phone or iPad, turn on access, and paste its link here.', on: 'Levels: connected. Type - to remove it.', connecting: 'Levels: connecting…', off: 'Levels: can’t reach Desk Mixer on that PC. Check that it’s running.', denied: 'Levels: that PC no longer accepts the link. Paste its new one.'}[mic]; err(''); shown(); $('sl').showModal(); };
   $('slForm').onchange = shown;
   $('slClose').onclick = () => $('sl').close();
   $('slForm').onsubmit = async e => {

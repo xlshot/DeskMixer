@@ -26,7 +26,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Desk Mixer")]
 [assembly: AssemblyProduct("Desk Mixer")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 
 namespace DeskMixer
 {
@@ -1290,7 +1290,8 @@ namespace DeskMixer
         public static readonly string Current = Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
         static readonly AutoResetEvent wake = new AutoResetEvent(false);
         static readonly object one = new object();
-        static string latest = "", notes = "", url = "", digest = "", status = "none";
+        static string latest = "", notes = "", url = "", digest = "", status = "none", step = ""; // step: "download", "check" or "build" while working
+        static int percent; // of the download
 
         public static string Ready { get { return latest; } }
         public static void Start() { new Thread(Loop) { IsBackground = true, Name = "updates" }.Start(); }
@@ -1309,7 +1310,16 @@ namespace DeskMixer
         static void Say(string now, string why)
         {
             status = now;
-            Hub.SetUpdate(new Dictionary<string, object> { { "current", Current }, { "status", now }, { "latest", latest }, { "notes", notes }, { "trouble", why } });
+            Hub.SetUpdate(new Dictionary<string, object> { { "current", Current }, { "status", now }, { "latest", latest }, { "notes", notes }, { "trouble", why }, { "step", step }, { "percent", percent } });
+        }
+        static void Step(string what, int done) { step = what; percent = done; Say("working", ""); }
+
+        // Someone pressed Check for updates. Gives the reason when it didn't work; what was found shows up in the state.
+        public static string Check()
+        {
+            if (!Monitor.TryEnter(one, 20000)) return ""; // already updating, which the page shows
+            try { return status == "working" || Look() ? "" : "Couldn't reach GitHub. Try again in a bit."; }
+            finally { Monitor.Exit(one); }
         }
 
         static HttpWebRequest Ask(string address)
@@ -1357,7 +1367,7 @@ namespace DeskMixer
                 if (latest.Length == 0 && !Look()) return "Couldn't reach GitHub to look for an update.";
                 if (Settings.MicLink.Length > 0 && Settings.StreamHost.Length > 0) MicLink.Post("/api/update", "{}"); // the Desk Mixer on the Streamlabs PC too
                 if (latest.Length == 0) return "";
-                Say("working", "");
+                Step("download", 0);
             }
             finally { Monitor.Exit(one); }
             new Thread(Work) { IsBackground = true, Name = "update" }.Start();
@@ -1370,7 +1380,8 @@ namespace DeskMixer
                 try
                 {
                     string setup = Prepare(Path.Combine(Settings.Folder, "update"));
-                    var start = new ProcessStartInfo("cmd.exe", "/d /c \"\"" + setup + "\" /update\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(setup) };
+                    Step("build", 100);
+                    var start = new ProcessStartInfo("cmd.exe", "/d /c \"\"" + setup + "\" /update\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(setup) }; // through the shell, so that Setup doesn't hold on to our ports
                     using (Process p = Process.Start(start))
                         if (!p.WaitForExit(120000) || p.ExitCode != 0) throw new InvalidDataException("The new version couldn't be built on this PC."); // when it works, this app is closed before getting here
                     throw new InvalidDataException("The new version didn't start.");
@@ -1387,9 +1398,11 @@ namespace DeskMixer
             string zip = Path.Combine(folder, Package);
             using (var r = Ask(url).GetResponse()) using (Stream from = r.GetResponseStream()) using (var to = File.Create(zip))
             {
-                var part = new byte[65536]; int n; long all = 0;
-                while ((n = from.Read(part, 0, part.Length)) > 0) { all += n; if (all > 20000000) throw new InvalidDataException("The download is far too big."); to.Write(part, 0, n); }
+                var part = new byte[16384]; int n; long all = 0, size = r.ContentLength;
+                while ((n = from.Read(part, 0, part.Length)) > 0) { all += n; if (all > 20000000) throw new InvalidDataException("The download is far too big."); to.Write(part, 0, n);
+                    int now = size > 0 ? (int)Math.Min(100, all * 100 / size) : 0; if (now >= percent + 5) Step("download", now); }
             }
+            Step("check", 100);
             using (var sha = SHA256.Create()) using (var f = File.OpenRead(zip))
                 if (BitConverter.ToString(sha.ComputeHash(f)).Replace("-", "").ToLowerInvariant() != digest) throw new InvalidDataException("The download was damaged.");
             // looked up while running, so that building Desk Mixer needs nothing extra
@@ -2065,15 +2078,17 @@ namespace DeskMixer
             public string Header(string n) { string v; return Headers.TryGetValue(n, out v) ? v : ""; }
         }
 
+        public static bool Patient; // after an update the old version may need a moment to let go of its ports
         static TcpListener Bind(IPAddress address, int first, out int port)
         {
+            int tries = Patient ? 20 : 0;
             for (port = first; ; port++)
                 try
                 {
                     var l = new TcpListener(address, port) { ExclusiveAddressUse = true };
                     l.Start(); return l;
                 }
-                catch (SocketException) { if (port > first + 18) throw; port++; } // step by two: this PC even, phones odd
+                catch (SocketException) { if (port == first && tries-- > 0) { Thread.Sleep(150); port--; continue; } if (port > first + 18) throw; port++; } // step by two: this PC even, phones odd
         }
 
         public static void Start()
@@ -2208,6 +2223,7 @@ namespace DeskMixer
             else if (post && r.Path == "/api/layout") { Settings.SaveLayout(Device(local, r.Query), body); Say(s, "200 OK", true); }
             else if (!post && r.Path == "/icon") Icon(s, r.Query);
             else if (post && r.Path == "/api/update") { string no = Update.Install(); if (no.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(no)); }
+            else if (post && r.Path == "/api/update/check") { string no = Update.Check(); if (no.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(no)); }
             else if (post && r.Path == "/api/chat")
             {
                 string channel = Chat.Clean(Text(body, "channel"));
@@ -2527,6 +2543,7 @@ namespace DeskMixer
                 {
                     Settings.Load();
                     try { File.Delete(Path.Combine(Settings.Folder, "log.txt")); } catch { }
+                    Web.Patient = Array.IndexOf(args, "/wait") >= 0;
                     Web.Start();
                     File.WriteAllText(portFile, Web.Port.ToString());
                 }

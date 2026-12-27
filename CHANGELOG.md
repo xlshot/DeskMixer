@@ -2,6 +2,12 @@
 
 To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds it on Windows, tries it out, and publishes it. Everyone's Desk Mixer then offers the update, showing the lines of that section.
 
+## 1.3
+- Fix audio, Other devices, Customize, Phone or iPad and Connection are now together under one Menu button
+- Check for updates whenever you like: it's in the bar at the bottom of Customize
+- A progress bar shows how far an update is. You'll see it from the next update on
+- Fixed: after an update, a phone or iPad could lose its link to the mixer
+
 ## 1.2
 - Discord and Music share one column on wide screens when they're next to each other, so more of your channels fit
 
