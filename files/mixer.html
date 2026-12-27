@@ -224,6 +224,15 @@ dialog p{margin:0 0 14px}
   .tight #song b{font-size:14px;-webkit-line-clamp:1}.tight #song span{font-size:13px}
 }
 
+/* Discord and Music next to each other share one column: fit() decides when, and sets where the lower one goes */
+@media (min-width:740px){
+  #desk>.stackLow{margin:var(--low) 0 0 var(--back)}#desk>.stackLow>.head{display:none}
+  #desk .stacked .voice{padding:8px;gap:7px}#desk .stacked .key{min-height:0;border-radius:11px;gap:5px;font-size:15px}#desk .stacked .key svg{width:26px;height:26px}
+  #desk #secDiscord.stacked .voice{height:calc((var(--tall) - 8px)*.4)}#desk #secMusic.stacked .voice{height:calc((var(--tall) - 8px)*.6);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
+  .tight #desk #secDiscord.stacked .voice{height:calc((var(--tall) - 8px)*.385);gap:5px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}.tight #desk #secMusic.stacked .voice{height:calc((var(--tall) - 8px)*.615);gap:5px}.tight #desk #secDiscord.stacked .key{font-size:12px}
+  #desk #secDiscord.stacked .voice:has(.note:not([hidden])){grid-template-columns:1fr;grid-template-rows:auto;align-content:center}#desk #secDiscord.stacked .voice:has(.note:not([hidden])) .key{display:none}
+}
+
 /* First-time questions */
 .use{display:flex;gap:14px;align-items:center;min-height:60px;padding:9px 14px;margin-bottom:8px;border:1px solid #434b54;border-radius:12px;background:var(--slot);cursor:pointer}
 .use input{width:22px;height:22px;flex:none;accent-color:var(--ink)}.use span{font-size:14px;line-height:1.3;color:var(--soft)}.use b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
@@ -3378,20 +3387,27 @@ function render() {
 // Fit everything on a wide screen, so the page never has to scroll under a finger that is moving a fader.
 const touch = matchMedia('(pointer:coarse)'), standalone = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
 let fitted = '';
+function pairUp() { // Discord and Music, when both are shown side by side and Discord doesn't need room for instructions
+  const [a, b] = ['secDiscord', 'secMusic'].map($), seen = [...$('desk').children].filter(x => !x.classList.contains('gone')), d = state.discord || {};
+  if (edit || innerWidth < 740 || !['on', 'off', 'connecting'].includes(d.status) || Math.abs(seen.indexOf(a) - seen.indexOf(b)) !== 1 || !seen.includes(a) || !seen.includes(b)) return [];
+  return seen.indexOf(a) < seen.indexOf(b) ? [a, b] : [b, a];
+}
 function fit() {
   const wide = innerWidth >= 740, root = document.documentElement.classList, body = document.body.classList, desk = $('desk'), keys = $('sceneList');
   const rest = $('moreMics').querySelectorAll('.strip').length + $('moreOuts').querySelectorAll('.strip').length;
   $('othersBtn').hidden = !wide || edit || !rest || isHidden('section:others');
   $('othersBtn').textContent = 'Other devices (' + rest + ')';
   if ($('othersBox').open && !rest) $('othersBox').close();
-  const count = keys.children.length;
+  const count = keys.children.length, two = pairUp();
   const now = [innerWidth, innerHeight, edit, count, $('slBtn').hidden, $('scenes').className, $('sceneNote').hidden, $('notice').hidden, $('appNote').hidden, touch.matches,
-    layout.scenesLast, $('othersBtn').hidden, ...[...desk.children].map(e => e.className + e.querySelectorAll('.strip').length)].join();
+    layout.scenesLast, $('othersBtn').hidden, two.map(e => e.id).join('+'), ...[...desk.children].map(e => e.id + e.classList.contains('gone') + e.classList.contains('off') + e.querySelectorAll('.strip').length)].join();
   if (now === fitted) return;
   fitted = now;
   const was = [desk.scrollLeft, keys.scrollLeft];
   body.remove('short', 'tight', 'slim'); root.remove('locked', 'swipe'); $('deskWrap').classList.remove('paged');
   desk.style.removeProperty('--tall'); desk.style.removeProperty('--chan');
+  for (const id of ['secDiscord', 'secMusic']) $(id).classList.remove('stacked', 'stackLow');
+  $('hd').textContent = 'Discord'; $('hmu').textContent = 'Music';
   const swipe = wide && !edit && touch.matches;
   body.toggle('app', standalone && wide); body.toggle('lean', standalone && $('slBtn').hidden && wide && !edit && !layout.scenesLast && !isHidden('section:scenes'));
   if (wide && !edit) {
@@ -3411,10 +3427,19 @@ function fit() {
     if (h < 476 || swipe) { body.add('short'); h = room(); }
     const tall = Math.max(270, Math.min(600, Math.floor(h)));
     desk.style.setProperty('--tall', tall + 'px'); body.toggle('tight', tall < 420);
+    const [top, low] = two, join = () => {
+      low.style.setProperty('--low', top.offsetHeight + 8 + 'px'); low.style.setProperty('--back', -top.offsetWidth - (parseFloat(getComputedStyle(desk).columnGap) || 0) + 'px');
+    };
+    if (low) {
+      top.classList.add('stacked'); low.classList.add('stacked', 'stackLow');
+      top.querySelector('h2').textContent = top.id === 'secDiscord' ? 'Discord + Music' : 'Music + Discord';
+      join();
+    }
     let w = body.contains('short') ? 118 : 136;
     const least = swipe ? 110 : 92;
     desk.style.setProperty('--chan', w + 'px');
     while (w > least && desk.scrollWidth > desk.clientWidth) { w -= 4; body.toggle('slim', w < 114); desk.style.setProperty('--chan', w + 'px'); }
+    if (low) join(); // headings can have become smaller
     if (!swipe && desk.scrollWidth > desk.clientWidth) $('deskWrap').classList.add('paged');
     if (h >= 270) { root.add('locked'); scrollTo(0, 0); }
   }
