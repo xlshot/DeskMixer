@@ -2,6 +2,9 @@
 
 To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds the app once on Windows, tries it out, and publishes that same file. Everyone's Desk Mixer then offers the update, showing the lines of that section.
 
+## 1.7
+- Fixed: after one update, the next one said "The download didn't work" until Desk Mixer was closed and opened again
+
 ## 1.6
 - Phones now show the same desk as an iPad, on one screen without scrolling. Hold the phone sideways to use it
 - Talk to, Discord and Music are shown from the start on a new setup. If you already arranged your mixer, it stays as you left it: turn on Music under Menu, then Customize

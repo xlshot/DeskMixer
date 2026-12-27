@@ -28,7 +28,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Desk Mixer")]
 [assembly: AssemblyCompany("xlshot")]
 [assembly: AssemblyDescription("Desk Mixer, https://mixer.xlshot.com")]
-[assembly: AssemblyVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
 
 namespace DeskMixer
 {
@@ -2892,6 +2892,7 @@ namespace DeskMixer
         [STAThread]
         static void Main(string[] args)
         {
+            try { Environment.CurrentDirectory = Environment.SystemDirectory; } catch (Exception) { } // an update starts this from inside its own folder, and Windows keeps a folder that is in use, so the next update couldn't clear it
             bool quiet = Array.IndexOf(args, "/quiet") >= 0;
             string portFile = Path.Combine(Settings.Folder, "port.txt");
             bool first;
