@@ -1,4 +1,4 @@
-// Desk Mixer: volume, microphone and OBS or Streamlabs scene control from a web page.
+// Desk Mixer: volume, microphone and stream scene control from a web page.
 // Setup compiles this file on your PC with the C# compiler that ships with Windows,
 // so it sticks to C# 5 syntax and needs nothing else installed.
 using System;
@@ -26,7 +26,9 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Desk Mixer")]
 [assembly: AssemblyProduct("Desk Mixer")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyCompany("xlshot")]
+[assembly: AssemblyDescription("Desk Mixer, https://mixer.xlshot.com")]
+[assembly: AssemblyVersion("1.5.0.0")]
 
 namespace DeskMixer
 {
@@ -1167,12 +1169,12 @@ namespace DeskMixer
         {
             lock (writeLock)
             {
-                if (stream == null || live.Length == 0) return "Streamlabs isn't connected.";
+                if (stream == null || live.Length == 0) return "Your streaming app isn't connected.";
                 if (on ? live != "offline" : live == "offline" || live == "ending") return "";
-                if (toggled && Environment.TickCount - lastToggle < 4000) return "Streamlabs is still working on the last press.";
+                if (toggled && Environment.TickCount - lastToggle < 4000) return "Your streaming app is still working on the last press.";
                 toggled = true; lastToggle = Environment.TickCount; liveTrouble = "";
                 try { Send(20, "StreamingService", "toggleStreaming"); Send(9, "StreamingService", "getModel"); return ""; }
-                catch { return "Streamlabs isn't connected."; }
+                catch { return "Your streaming app isn't connected."; }
             }
         }
 
@@ -1226,7 +1228,7 @@ namespace DeskMixer
                 string source = Get(result, "resourceId") as string ?? "";
                 if (Get(result, "emitter") as string == "PROMISE")
                 {
-                    if (source == toggleId && Get(result, "isRejected") is bool && (bool)Get(result, "isRejected")) { liveTrouble = "Streamlabs couldn't go live. Check it on its PC."; Publish("on"); }
+                    if (source == toggleId && Get(result, "isRejected") is bool && (bool)Get(result, "isRejected")) { liveTrouble = "Your stream couldn't start. Check your streaming app on its PC."; Publish("on"); }
                     return;
                 }
                 if (source.EndsWith(".streamingStatusChange")) { Send(9, "StreamingService", "getModel"); return; }
@@ -1438,7 +1440,7 @@ namespace DeskMixer
         {
             if (!ok)
             {
-                if (id == "start" || id == "stop") { liveTrouble = id == "start" ? "OBS couldn't go live. Check it on its PC." : live == "starting" ? "OBS is still going live. Try again in a moment." : "OBS couldn't end the stream. Check it on its PC."; Publish("on"); }
+                if (id == "start" || id == "stop") { liveTrouble = id == "start" ? "Your stream couldn't start. Check your streaming app on its PC." : live == "starting" ? "Your stream is still starting. Try again in a moment." : "Your stream couldn't end. Check your streaming app on its PC."; Publish("on"); }
                 return;
             }
             if (id == "scenes")
@@ -1546,7 +1548,7 @@ namespace DeskMixer
             else if (state.EndsWith("_RECONNECTING")) SetLive("reconnecting");
             else if (state.EndsWith("_RECONNECTED")) SetLive("live");
             else if (state.EndsWith("_STOPPING")) SetLive("ending");
-            else if (state.EndsWith("_STOPPED")) { bool failed = live == "starting" && !stopping; SetLive("offline"); if (failed) liveTrouble = "OBS couldn't go live. Check it on its PC."; }
+            else if (state.EndsWith("_STOPPED")) { bool failed = live == "starting" && !stopping; SetLive("offline"); if (failed) liveTrouble = "Your stream couldn't start. Check your streaming app on its PC."; }
             Publish("on");
         }
 
@@ -1562,11 +1564,11 @@ namespace DeskMixer
 
         public static string GoLive(bool on)
         {
-            if (!ready || live.Length == 0) return "OBS isn't connected.";
+            if (!ready || live.Length == 0) return "Your streaming app isn't connected.";
             if (on ? live != "offline" : live == "offline" || live == "ending") return "";
-            if (pressed && Environment.TickCount - lastPress < 4000) return "OBS is still working on the last press.";
+            if (pressed && Environment.TickCount - lastPress < 4000) return "Your streaming app is still working on the last press.";
             pressed = true; lastPress = Environment.TickCount; liveTrouble = ""; stopping = !on;
-            try { Ask(on ? "start" : "stop", on ? "StartStream" : "StopStream"); return ""; } catch (IOException) { return "OBS isn't connected."; }
+            try { Ask(on ? "start" : "stop", on ? "StartStream" : "StopStream"); return ""; } catch (IOException) { return "Your streaming app isn't connected."; }
         }
 
         public static bool Switch(string id)
@@ -1618,7 +1620,6 @@ namespace DeskMixer
     // Whichever streaming app was chosen. The page gets both in the same shape.
     static class Studio
     {
-        public static string Name { get { return Settings.Obs ? "OBS" : "Streamlabs"; } }
         public static bool OnAir { get { return Settings.Obs ? Obs.OnAir : Streamlabs.OnAir; } }
         public static object Live() { return Settings.Obs ? Obs.Live() : Streamlabs.Live(); }
         public static string GoLive(bool on) { return Settings.Obs ? Obs.GoLive(on) : Streamlabs.GoLive(on); }
@@ -1731,7 +1732,7 @@ namespace DeskMixer
                     Step("build", 100);
                     var start = new ProcessStartInfo("cmd.exe", "/d /c \"\"" + setup + "\" /update\"") { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(setup) }; // through the shell, so that Setup doesn't hold on to our ports
                     using (Process p = Process.Start(start))
-                        if (!p.WaitForExit(120000) || p.ExitCode != 0) throw new InvalidDataException("The new version couldn't be built on this PC."); // when it works, this app is closed before getting here
+                        if (!p.WaitForExit(120000) || p.ExitCode != 0) throw new InvalidDataException("The new version couldn't be installed on this PC."); // when it works, this app is closed before getting here
                     throw new InvalidDataException("The new version didn't start.");
                 }
                 catch (InvalidDataException e) { Say("failed", e.Message + " You still have " + Current + "."); }
@@ -2650,13 +2651,13 @@ namespace DeskMixer
                 }
                 if (body.TryGetValue("mute", out mute) && mute is bool) m = (bool)mute;
                 if (Text(body, "kind") != "str") AudioEngine.Set(Text(body, "kind"), Text(body, "id"), v, m);
-                else if (!Studio.SetAudio(Text(body, "id"), v, m)) { Say(s, "503 Unavailable", Error(Studio.Name + " isn't connected")); return; }
+                else if (!Studio.SetAudio(Text(body, "id"), v, m)) { Say(s, "503 Unavailable", Error("Your streaming app isn't connected")); return; }
                 Say(s, "200 OK", true);
             }
             else if (post && r.Path == "/api/scene")
             {
                 if (Studio.Switch(Text(body, "id"))) Say(s, "200 OK", true);
-                else Say(s, "503 Unavailable", Error(Studio.Name + " isn't connected"));
+                else Say(s, "503 Unavailable", Error("Your streaming app isn't connected"));
             }
             else Say(s, "404 Not Found", Error("Not found"));
         }

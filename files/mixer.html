@@ -438,7 +438,7 @@ body.busy{user-select:none;-webkit-user-select:none}
 <dialog id="hello" aria-labelledby="hhl"><form id="helloForm">
   <h2 id="hhl">Welcome to Desk Mixer</h2>
   <p class="note">It controls the volume of every app on this PC. Tick what else you use, and the rest stays out of the way.</p>
-  <label class="use"><input type="checkbox" id="useSl"><span><b>OBS or Streamlabs Desktop</b>Switch scenes and mix your stream</span></label>
+  <label class="use"><input type="checkbox" id="useSl"><span><b>Streaming app</b>Switch scenes and mix your stream</span></label>
   <div id="useWhere"><div role="radiogroup" aria-label="Which one you stream with"><label class="pick"><input type="radio" name="app" value="obs"> OBS</label><label class="pick"><input type="radio" name="app" value="streamlabs" checked> Streamlabs</label></div><div role="radiogroup" aria-label="Where it runs"><label class="pick"><input type="radio" name="at" value="here" checked> On this PC</label><label class="pick"><input type="radio" name="at" value="there"> On another PC</label></div><label class="pick"><input type="checkbox" id="useAir"> Start and stop button with timer</label></div>
   <div class="uses"><label class="use"><input type="checkbox" id="useDc"><span><b>Discord</b>Mute and deafen. Takes a few minutes to set up</span></label>
   <label class="use"><input type="checkbox" id="useMu"><span><b>Music controls</b>Play, pause and skip in Spotify and most players</span></label>
@@ -3110,9 +3110,8 @@ function makeScene(c) {
   return {cell, b, dressed: dress(cell, c.id, 'scene', () => toggle('scene:' + c.id))};
 }
 
-const isObs = () => !!state && state.streamlabs.kind === 'obs', studio = () => isObs() ? 'OBS' : 'Streamlabs', studioApp = () => isObs() ? 'OBS' : 'Streamlabs Desktop';
+const isObs = () => !!state && state.streamlabs.kind === 'obs';
 function renderScenes(s) {
-  if ($('hs').textContent !== studio() + ' scenes') $('hs').textContent = studio() + ' scenes';
   const all = s.status === 'on' ? sorted('scene', s.scenes) : [], off = c => isHidden('scene:' + c.id);
   const list = edit ? all : all.filter(c => !off(c));
   $('sceneNote').hidden = list.length > 0;
@@ -3121,10 +3120,10 @@ function renderScenes(s) {
     : isObs() ? s.status === 'connecting' ? 'Connecting to OBS…'
       : s.status === 'denied' ? 'OBS didn’t accept the password. ' + (local ? 'Choose Menu, then Connection to enter it again.' : 'Enter it again in Desk Mixer on your PC.')
       : (s.host ? 'Can’t reach OBS at ' + s.host + '.' : 'Can’t reach OBS on this PC.') + ' Check that it’s open and that its WebSocket server is on (in OBS: Tools, then WebSocket Server Settings).'
-    : s.status === 'connecting' ? 'Streamlabs Desktop is still loading…'
-    : s.status === 'denied' ? 'Streamlabs Desktop didn’t accept the API token. Copy it again from its Remote Control settings, then update it in Connection.'
-    : s.host ? 'Can’t reach Streamlabs Desktop at ' + s.host + '. Check that it’s open there and that “Allow third party connections” is on.'
-    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If you use OBS, or it runs on another PC, choose Menu, then Connection.' : '');
+    : s.status === 'connecting' ? 'Your streaming app is still loading…'
+    : s.status === 'denied' ? 'Your streaming app didn’t accept the API token. Copy it again from its Remote Control settings, then update it in Connection.'
+    : s.host ? 'Can’t reach your streaming app at ' + s.host + '. Check that it’s open there and that “Allow third party connections” is on.'
+    : 'Your streaming app isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' To choose which app you use, or if it runs on another PC, choose Menu, then Connection.' : '');
   if (pendingScene && (s.active === pendingScene || s.status !== 'on')) pendingScene = null;
   place($('sceneList'), list.map(c => {
     let k = cells.get(c.id);
@@ -3176,7 +3175,7 @@ function talkMic() { const all = talkInputs(), saved = talkSaved(); return all.f
 const talkNow = () => { const m = talkMic(), d = state.discord || {}; return {stream: m ? !m.mute : null, discord: d.status === 'on' ? !d.mute && !d.deaf : null}; };
 function renderTalk() {
   const now = talkNow(), d = state.discord || {status: 'setup'}, sl = state.streamlabs, inputs = talkInputs(), choose = !talkMic() && !talkSaved() && inputs.length > 0;
-  const why = d.status === 'setup' ? 'Set up Discord first.' : d.status !== 'on' ? 'Discord isn’t connected.' : sl.status !== 'on' ? studio() + ' isn’t connected.' : !choose && !talkMic() ? 'Your mic isn’t in this scene.' : '';
+  const why = d.status === 'setup' ? 'Set up Discord first.' : d.status !== 'on' ? 'Discord isn’t connected.' : sl.status !== 'on' ? 'Your streaming app isn’t connected.' : !choose && !talkMic() ? 'Your mic isn’t in this scene.' : '';
   for (const id in TALK) {
     const b = $(id), [stream, discord, word] = TALK[id];
     if (!b.firstChild) { b.append(svg(TALK_ART[id]), word); b.setAttribute('aria-label', 'Talk to ' + word.toLowerCase()); }
@@ -3216,7 +3215,7 @@ for (const id in TALK) $(id).onclick = () => talkTo(id);
 
 // ---- Updates
 let myVersion = '', updGone = 0, updWas = false; // updGone: when the connection dropped because the new version is taking over
-const STEPS = {download: ['Downloading', p => p / 2], check: ['Checking the download', () => 53], build: ['Building it on this PC', () => 85], restart: ['Restarting the mixer', () => 92], done: ['Done', () => 100]};
+const STEPS = {download: ['Downloading', p => p / 2], check: ['Checking the download', () => 53], build: ['Installing it', () => 85], restart: ['Restarting the mixer', () => 92], done: ['Done', () => 100]};
 const updating = () => !!state && !!state.update && state.update.status === 'working' && (!updGone || performance.now() - updGone < 60000);
 function showStep(name, percent) {
   const n = Object.keys(STEPS).indexOf(name), [word, at] = STEPS[name], width = Math.round(at(percent || 0)), bar = $('updBar');
@@ -3294,7 +3293,7 @@ setInterval(tickAir, 500);
 async function airGo() {
   const on = air.state === 'offline', turn = ++airWait; airSays(''); render();
   try { await post('/api/live', {on}); } catch (e) { airWait = 0; airSays(e.status ? e.message : 'Desk Mixer didn’t answer.', 6000); return render(); }
-  setTimeout(() => { if (airWait !== turn) return; airWait = 0; airSays('Nothing has changed yet. ' + studio() + ' may be asking you something on its PC.', 12000); render(); }, 10000);
+  setTimeout(() => { if (airWait !== turn) return; airWait = 0; airSays('Nothing has changed yet. Your streaming app may be asking you something on its PC.', 12000); render(); }, 10000);
 }
 { // A tap or a swipe does nothing: the button has to be held for a second.
   const b = $('airBtn'); let timer = 0, x = 0, y = 0, held = false;
@@ -3318,7 +3317,7 @@ const chatLog = $('chatLog'), CHAT_KEEP = 120; let following = true;
 function renderChat() {
   const c = state.chat || {status: 'setup'}, form = c.status === 'setup' || naming; $('chatForm').hidden = !form; chatLog.hidden = form; $('chat').inert = edit;
   const t = form ? '' : c.status === 'connecting' ? 'Connecting to ' + c.channel + '’s chat…' : c.status === 'missing' ? 'Twitch has no chat called “' + c.channel + '”. Change it with Customize, then Channel.' : chatLog.childElementCount ? '' : 'Connected. Messages show up here.';
-  $('chatAuto').hidden = !c.auto; $('chatAuto').textContent = 'Use ' + c.auto + ' from Streamlabs';
+  $('chatAuto').hidden = !c.auto; $('chatAuto').textContent = 'Use ' + c.auto + ' from your streaming app';
   $('chatNote').textContent = t; $('chatNote').hidden = !t; if (form) $('chatNew').hidden = true;
 }
 function addChat(items) {
@@ -3419,7 +3418,7 @@ function render() {
   devices('out', a.outputs, 'mainOut', 'moreOuts', 'outNote', 'output');
   const sl = state.streamlabs, stream = sorted('str', sl.status === 'on' && sl.sources || []), heard = stream.filter(d => !isHidden('str:' + d.id));
   $('strNote').hidden = edit ? stream.length > 0 : heard.length > 0;
-  $('strNote').textContent = stream.length ? 'All hidden. Choose Menu, then Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when ' + studioApp() + ' is connected.';
+  $('strNote').textContent = stream.length ? 'All hidden. Choose Menu, then Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when your streaming app is connected.';
   fillRows($('stream'), 'str', edit ? stream : heard);
   const apps = sorted('app', a.apps), shown = apps.filter(d => !isHidden('app:' + d.id)), away = apps.length - shown.length;
   $('appNote').hidden = edit || shown.some(x => x.id !== 'system');

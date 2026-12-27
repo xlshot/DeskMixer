@@ -15,10 +15,21 @@ jobs:
         shell: pwsh
     steps:
       - uses: actions/checkout@v4
-      - name: Install it the way a user's update does
+      - name: Build the app, once for everyone
         run: |
           cmd /d /c "Setup.bat /update"
           if ($LASTEXITCODE -ne 0) { Get-Content "$env:LOCALAPPDATA\DeskMixer\build.txt"; exit 1 }
+          New-Item DeskMixer/files -ItemType Directory | Out-Null
+          Copy-Item Setup.bat, Uninstall.bat, 'Read me first.txt' DeskMixer
+          Copy-Item "$env:LOCALAPPDATA\DeskMixer\DeskMixer.exe" DeskMixer/files
+      - name: Install that file the way a user's update does
+        run: |
+          Start-Sleep 5
+          cmd /d /c "DeskMixer\Setup.bat /update"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $built = (Get-FileHash DeskMixer/files/DeskMixer.exe).Hash
+          if ((Get-FileHash "$env:LOCALAPPDATA\DeskMixer\DeskMixer.exe").Hash -ne $built) { throw "Setup didn't install the file that was built" }
+          "The app's SHA-256 is $built"
       - name: Check that it runs and shows the right version
         run: |
           $source = Get-Content files/DeskMixer.cs -Raw
@@ -44,8 +55,6 @@ jobs:
           $log = Get-Content CHANGELOG.md -Raw
           if ($log -notmatch ('(?ms)^## ' + [regex]::Escape($env:VERSION) + '\s*?\r?\n(.*?)(?=^## |\z)')) { throw "Add a '## $env:VERSION' section to CHANGELOG.md first" }
           Set-Content notes.md $Matches[1].Trim()
-          New-Item DeskMixer -ItemType Directory | Out-Null
-          Copy-Item Setup.bat, Uninstall.bat, 'Read me first.txt', files DeskMixer -Recurse
           Compress-Archive DeskMixer DeskMixer-Setup.zip
           gh release create $tag DeskMixer-Setup.zip --title "Desk Mixer $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA
           exit $LASTEXITCODE

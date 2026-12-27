@@ -1,8 +1,8 @@
 DESK MIXER
 
-Volume for every app on your PC, plus your mic, OBS or Streamlabs scenes and Discord mute,
+Volume for every app on your PC, plus your mic, stream scenes and Discord mute,
 from this PC or from a phone or iPad on the same network.
-Needs Windows 10 or 11. OBS, Streamlabs, Discord and Voicemeeter
+Needs Windows 10 or 11. A streaming app, Discord and Voicemeeter
 are all optional.
 
 Extras you can turn on under Menu, Customize: a button to start and stop your stream with a
@@ -12,21 +12,22 @@ INSTALL
 1. Right-click the zip and choose Extract All. Don't run Setup from inside the zip.
 2. Open the extracted folder and double-click Setup.
 3. Windows may show a blue "Windows protected your PC" box, because Desk Mixer isn't
-   signed by a registered company. If you trust the person who sent it to you, choose
-   More info, then Run anyway. If you're not sure, ask them first.
+   signed by a registered company. It can show up twice. If you trust the person who sent
+   it to you, choose More info, then Run anyway. If you're not sure, ask them first.
 4. Desk Mixer opens in your browser and asks what you use.
 
-Setup builds the app on your own PC from the source code in the "files" folder, so you
-can read exactly what it does. It doesn't need an administrator.
+Setup doesn't need an administrator. GitHub builds the app from its source code, which you
+can read at https://github.com/xlshot/DeskMixer
 
 GOOD TO KNOW
 - To start it with Windows, right-click its icon by the clock and tick Start with Windows.
 - The Phone or iPad code lets anyone on your network who has it control the mixer.
   Keep it private. Turning access off and on again makes a new code.
-- To use OBS (28 or newer), choose Menu, then Connection. OBS shows you the password to copy
+- To pick your streaming app (OBS 28 or newer, or Streamlabs Desktop), choose Menu, then
+  Connection. OBS shows you the password to copy
   under Tools, WebSocket Server Settings.
 - Discord needs a one-time setup of a few minutes. Desk Mixer shows you the steps.
-- Your settings stay on your PC. OBS, Streamlabs and Discord sign-in
+- Your settings stay on your PC. Streaming app and Discord sign-in
   details are encrypted.
 - Go live and end stream need the button held for a second, so a tap can't do it.
 - Twitch chat is read only. It is only contacted if you turn chat on.

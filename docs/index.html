@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Desk Mixer – every volume on your PC, from your iPad or phone</title>
-<meta name="description" content="Free Windows volume mixer for streamers. Real faders for every app, your mic, OBS and Streamlabs scenes, Discord mute and Twitch chat, from your PC, iPad or phone.">
+<meta name="description" content="Free Windows volume mixer for streamers. Real faders for every app, your mic, stream scenes, Discord mute and Twitch chat, from your PC, iPad or phone.">
 <meta name="theme-color" content="#0b0d10">
 <meta property="og:title" content="Desk Mixer">
 <meta property="og:description" content="Real faders for every sound on your PC, on your iPad or phone. Free for Windows.">
@@ -102,7 +102,7 @@ footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
     <p class="sub">App volumes work right away. Turn on the rest only if you use it.</p>
     <div class="feat">
       <div class="f"><b>A fader for every app</b><p>Turn the game down and your friends up, or mute one app without touching the others.</p></div>
-      <div class="f"><b>Switch scenes</b><p>Your OBS or Streamlabs Desktop scenes become big buttons, with faders for the sounds in your stream.</p></div>
+      <div class="f"><b>Switch scenes</b><p>Your stream scenes become big buttons, with faders for the sounds in your stream.</p></div>
       <div class="f"><b>Choose who hears you</b><p>Talk to everyone, only your stream, or only Discord, with one tap.</p></div>
       <div class="f"><b>Go live safely</b><p>Start and stop your stream and see how long you've been live. You hold the button for a second, so a stray tap does nothing.</p></div>
       <div class="f"><b>Twitch chat</b><p>Read your chat right next to the faders.</p></div>
@@ -137,11 +137,11 @@ footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
 <section>
   <div class="wrap">
     <h2>Good to know</h2>
-    <details><summary>Do I need to stream to use it?</summary><p>No. It works as a volume mixer for your PC on its own. OBS, Streamlabs Desktop, Discord, Twitch and Voicemeeter are all optional.</p></details>
-    <details><summary>Does it work with OBS?</summary><p>Yes, with OBS 28 or newer. In OBS, open <b>Tools</b>, then <b>WebSocket Server Settings</b>, and turn the server on. Then pick OBS in Desk Mixer and paste the password OBS shows you. OBS can run on the same PC or another one.</p></details>
-    <details id="warning"><summary>"Windows protected your PC" warning</summary><p>Desk Mixer isn't signed by a registered company, so Windows may warn you about it. Setup builds the app on your own PC from source code you can read. If you're happy to go ahead, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
+    <details><summary>Do I need to stream to use it?</summary><p>No. It works as a volume mixer for your PC on its own. A streaming app, Discord, Twitch and Voicemeeter are all optional.</p></details>
+    <details><summary>Which streaming apps does it work with?</summary><p>OBS 28 or newer, and Streamlabs Desktop. You pick yours under <b>Menu</b>, then <b>Connection</b>. For OBS, open <b>Tools</b>, then <b>WebSocket Server Settings</b>, and turn the server on. Then pick OBS in Desk Mixer and paste the password OBS shows you. OBS can run on the same PC or another one.</p></details>
+    <details id="warning"><summary>"Windows protected your PC" warning</summary><p>Desk Mixer isn't signed by a registered company, so Windows may warn you about it, sometimes twice. GitHub builds the app from <a href="https://github.com/xlshot/DeskMixer">source code you can read</a>, and everyone gets the same file. If you're happy to go ahead, choose <b>More info</b>, then <b>Run anyway</b>.</p></details>
     <details><summary>Who can control my mixer?</summary><p>Only someone on your network who has your Phone or iPad code. Keep it private. Turning access off and on again makes a new one.</p></details>
-    <details><summary>Where do my settings go?</summary><p>They stay on your PC, and your OBS, Streamlabs and Discord sign-in details are encrypted. Desk Mixer asks GitHub a few times a day whether there's a new version, and you can turn that off.</p></details>
+    <details><summary>Where do my settings go?</summary><p>They stay on your PC, and your streaming app and Discord sign-in details are encrypted. Desk Mixer asks GitHub a few times a day whether there's a new version, and you can turn that off.</p></details>
     <details><summary>How do I set up Discord?</summary><p>It takes a few minutes, once. Discord only lets an app you register control your mic, and Desk Mixer walks you through it.</p></details>
     <details><summary>How do updates and uninstalling work?</summary><p>An <b>Update</b> button appears when there's a new version, and your settings are kept. To remove Desk Mixer, double-click <b>Uninstall</b> in the folder you extracted.</p></details>
   </div>
@@ -159,7 +159,7 @@ footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
 </section>
 
 <footer>
-  <div class="wrap">Desk Mixer is free, from <a href="https://xlshot.com">xlshot</a>. It isn't made by or connected with OBS, Streamlabs, Discord, Twitch, Spotify, Voicemeeter or Apple.</div>
+  <div class="wrap">Desk Mixer is free, from <a href="https://xlshot.com">xlshot</a>. It isn't made by or connected with any of the apps it works with.</div>
 </footer>
 <script>
 function openLinked(){var d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}}

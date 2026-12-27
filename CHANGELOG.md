@@ -1,6 +1,10 @@
 # What's new
 
-To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds it on Windows, tries it out, and publishes it. Everyone's Desk Mixer then offers the update, showing the lines of that section.
+To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds the app once on Windows, tries it out, and publishes that same file. Everyone's Desk Mixer then offers the update, showing the lines of that section.
+
+## 1.5
+- The mixer no longer names one streaming app: the heading just says Scenes, and messages say "your streaming app". You pick OBS or Streamlabs under Menu, then Connection
+- Setup and updates now install one ready-made app instead of building it on your PC, so antivirus is less likely to mistake it for something bad
 
 ## 1.4
 - Works with OBS too: switch scenes, mix your stream, use Talk to, and start or stop with the timer. Choose Menu, then Connection, and pick OBS (28 or newer)
