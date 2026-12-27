@@ -1,0 +1,3625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Desk Mixer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0c0e11">
+<title>Desk Mixer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23202c33'/%3E%3Cpath d='M9 6v20M16 6v20M23 6v20' stroke='%23607682' stroke-width='2'/%3E%3Cpath d='M5.500 19h7M12.500 11h7M19.500 16h7' stroke='%23b9e769' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+@property --glow{syntax:"<color>";inherits:true;initial-value:#5fc9e8}
+:root{
+  --room:#0c0e11; --plate:#1d2126; --plate2:#14171b; --edge:#2e343b; --slot:#060708;
+  --ink:#f1efe9; --soft:#a5a9ad; --live:#ff3b30; --focus:#ffd479;
+  --t:38px; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--room);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.35 Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;
+  padding:0 max(16px,env(safe-area-inset-right)) max(40px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,summary,input{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+h1,h2{font-weight:600;margin:0}
+h2{font-size:17px;margin-bottom:12px}
+.note{color:var(--soft);margin:0;max-width:60ch}
+
+/* Light in the room: the colour of whatever is loudest, as bright as it is loud */
+#aura{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;transition:opacity .18s linear,--glow 1.2s;
+  background:radial-gradient(90% 62% at 50% -8%,color-mix(in srgb,var(--glow) 62%,transparent),transparent 72%),radial-gradient(60% 46% at 50% 108%,color-mix(in srgb,var(--glow) 34%,transparent),transparent 74%)}
+
+header{position:relative;height:148px;margin:0 -16px;display:flex;align-items:flex-end;padding:0 16px 22px}
+#ribbon{position:absolute;inset:0;width:100%;height:100%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14% 86%,transparent)}
+.bar{position:relative;width:100%;max-width:1480px;margin-inline:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:clamp(30px,5vw,46px);line-height:1;font-weight:700;font-stretch:75%;letter-spacing:-.01em;text-shadow:0 2px 18px var(--room)}
+main,#notice{max-width:1480px;margin-inline:auto}
+#notice{background:var(--live);color:#1a0302;font-weight:600;border-radius:10px;padding:12px 14px;margin-bottom:18px}
+main{display:grid;gap:30px}
+main>*{min-width:0}
+
+.plain,.go{min-height:44px;border-radius:10px;padding:0 16px}
+.plain{border:1px solid var(--edge);background:linear-gradient(#262b31,#191d21);box-shadow:inset 0 1px #ffffff17,0 2px 6px #0008}
+.plain:hover{border-color:#56606a}
+.go{border:0;background:linear-gradient(#fffdf6,#d8d4c8);color:#15171a;font-weight:600;box-shadow:0 0 24px #fff3}
+.link{background:none;border:0;min-height:44px;padding:0 4px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--ink)}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.head h2{margin:0}
+
+/* Scene keys */
+#sceneList{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
+.scene{--x:50%;--y:0%;position:relative;overflow:hidden;min-height:104px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;text-align:left;
+  border:1px solid #373e46;border-radius:16px;color:#dcdad4;font-size:17px;line-height:1.15;overflow-wrap:anywhere;
+  background:radial-gradient(140px circle at var(--x) var(--y),#ffffff1c,transparent 70%),linear-gradient(165deg,#2a2f36,#15181c 62%);
+  box-shadow:inset 0 1px #ffffff24,inset 0 -10px 18px #0006,0 5px 0 #07080a,0 12px 20px #0009;transition:transform .12s,box-shadow .12s,background-color .2s}
+.scene svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.72}
+.scene:hover{border-color:#6a747e;color:#fff}
+.scene:active{transform:translateY(4px);box-shadow:inset 0 1px #ffffff24,0 1px 0 #07080a,0 3px 8px #0009}
+.scene[aria-pressed=true]{color:#1d0302;font-weight:600;border-color:#ff9a8f;transform:translateY(3px);
+  background:radial-gradient(120% 90% at 50% 0%,#ff9184,#ff4a3d 46%,#e3271c);
+  box-shadow:inset 0 1px #ffd9d4,0 2px 0 #5c0d08,0 0 18px #ff3b3088,0 0 56px #ff3b3055}
+.scene[aria-pressed=true] svg{opacity:1}
+.scene[aria-pressed=true]::after{content:"";position:absolute;inset:-40% -60%;background:linear-gradient(105deg,transparent 42%,#ffffff8c 50%,transparent 58%);transform:translateX(70%);animation:sweep .7s ease-out}
+.scene.wait{border-color:var(--live);animation:wait .5s alternate infinite}
+@keyframes sweep{from{transform:translateX(-70%)}}
+@keyframes wait{to{box-shadow:inset 0 0 22px #ff3b3077,0 0 22px #ff3b3066}}
+
+/* Channel strips. Phones: sideways. Wide screens: upright, like a desk. */
+.rows{display:grid;gap:12px}
+.strip{--c:#aab4bd;--v:0;--m:0;--p:0;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:12px 14px;border:1px solid var(--edge);border-radius:16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 11%,transparent),transparent 46%),linear-gradient(var(--plate),var(--plate2));
+  box-shadow:inset 0 1px #ffffff1a,0 10px 22px #0007}
+.who{display:flex;align-items:center;gap:12px;min-width:0}
+.ico{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--c);background:color-mix(in srgb,var(--c) 15%,#0a0b0d);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 34%,transparent)}
+.ico img{width:24px;height:24px}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.label{min-width:0}
+.name,.sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.name{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.2;overflow-wrap:anywhere}
+.sub{font-size:13px;color:var(--soft)}.bank .sub{display:none}
+.pct{font-variant-numeric:tabular-nums;font-size:22px;font-weight:600;font-stretch:75%;min-width:4ch;text-align:right;color:color-mix(in srgb,var(--c) 45%,#fff)}
+.mute{min-width:88px;min-height:44px;border-radius:10px;border:1px solid #3a4149;background:linear-gradient(#2c3138,#181b1f);box-shadow:inset 0 1px #ffffff1f,0 3px 0 #08090b;transition:transform .08s}
+.mute:hover{border-color:#6a747e}
+.mute:active{transform:translateY(2px)}
+.mute[aria-pressed=true]{color:#1d0302;font-weight:600;border-color:#ff9a8f;background:radial-gradient(120% 120% at 50% 0,#ff8a7d,#f03428);box-shadow:inset 0 1px #ffd2cc,0 0 20px #ff3b3077}
+.fader{--at:calc(var(--t)/2 + (100% - var(--t))*var(--v)/100);grid-column:1/-1;position:relative;height:48px}
+.well{position:absolute;inset:15px 0;border-radius:6px;background:var(--slot);box-shadow:inset 0 2px 5px #000,0 1px #ffffff14}
+.fill,.level{position:absolute;inset:3px;border-radius:3px;clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.fill{background:color-mix(in srgb,var(--c) 24%,transparent)}
+.level{--led:90deg;clip-path:inset(0 calc(100% - var(--at)*var(--m)/100) 0 0);transition:clip-path .08s linear;
+  background:linear-gradient(var(--led),color-mix(in srgb,var(--c) 70%,#000),var(--c) 45%,color-mix(in srgb,var(--c) 35%,#fff));
+  -webkit-mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px);mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px)}
+.peak{position:absolute;top:2px;bottom:2px;width:3px;border-radius:2px;left:calc(var(--at)*var(--p)/100);background:#fff;box-shadow:0 0 8px var(--c);opacity:0}
+.hot .peak{opacity:1}
+.fader{cursor:grab;touch-action:pan-y;border-radius:8px}
+.fader:active{cursor:grabbing}
+.fader:has(:focus-visible){outline:3px solid var(--focus);outline-offset:3px}
+.fader input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.cap{position:absolute;left:var(--at);top:9px;width:38px;height:30px;translate:-50% 0;border-radius:7px;
+  background:linear-gradient(90deg,transparent 17px,var(--c) 17px 21px,transparent 21px),linear-gradient(90deg,#fbfaf7,#b9bbbd 30%,#8d9195 48%,#8d9195 52%,#b9bbbd 70%,#f4f3ef);box-shadow:0 5px 12px #000c,0 0 0 1px #000a,inset 0 1px #fff}
+.muted .fill,.muted .ico{filter:grayscale(1);opacity:.5}
+.muted .level,.muted .peak{opacity:0}
+.muted .pct{color:var(--soft);text-decoration:line-through}
+.pin{grid-column:1/-1;justify-self:start;min-height:32px;margin-top:-4px;font-size:14px}
+.empty{border:2px dashed #353c44;border-radius:16px;padding:20px;color:var(--soft);display:grid;place-items:center;text-align:center}
+.strip,.scene{animation:rise .45s backwards cubic-bezier(.2,.8,.3,1)}
+@keyframes rise{from{opacity:0;translate:0 18px}}
+
+@media (max-width:739px){
+  header{height:112px}
+  #sceneList{gap:10px;grid-template-columns:repeat(auto-fill,minmax(142px,1fr))}
+  .scene{min-height:58px;flex-direction:row;align-items:center;justify-content:flex-start;padding:8px 12px;font-size:15px;border-radius:13px}
+  .scene svg{width:22px;height:22px;flex:none}
+  .scene span{min-width:0}
+  #desk{gap:26px}
+}
+@media (min-width:740px){
+  #desk{display:flex;flex-wrap:wrap;gap:30px 34px;align-items:flex-start}
+  #desk .voice{width:160px;height:var(--tall,476px);grid-template-columns:1fr;grid-template-rows:1fr 1fr;grid-auto-rows:auto}
+  .bank{display:flex;flex-wrap:wrap;gap:12px}
+  .bank .strip{width:136px;height:var(--tall,476px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;justify-items:center;gap:10px;padding:14px 12px}
+  .bank .who{flex-direction:column;gap:8px;width:100%;text-align:center}
+  .bank .ico{width:46px;height:46px;border-radius:13px}.bank .ico img{width:32px;height:32px}
+  .bank .label{width:100%;height:41px}
+  .bank .fader{grid-row:2;grid-column:1;width:84px;height:100%;
+    background:repeating-linear-gradient(0deg,#4b535b 0 1px,transparent 1px 10%) center/100% calc(100% - var(--t)) no-repeat}
+  .bank .fader::before{content:"";position:absolute;inset:0 14px;background:linear-gradient(var(--plate),var(--plate2));opacity:.96}
+  .bank .well{inset:0 29px}
+  .bank .fill{clip-path:inset(calc(100% - var(--at)) 0 0 0)}
+  .bank .level{--led:0deg;clip-path:inset(calc(100% - var(--at)*var(--m)/100) 0 0 0)}
+  .bank .peak{left:2px;right:2px;top:auto;width:auto;height:3px;bottom:calc(var(--at)*var(--p)/100)}
+  .bank .fader{touch-action:pan-x}
+  .bank .cap{left:50%;top:auto;bottom:var(--at);width:58px;height:38px;translate:-50% 50%;background:linear-gradient(transparent 17px,var(--c) 17px 21px,transparent 21px),linear-gradient(#fbfaf7,#b9bbbd 30%,#8d9195 48%,#8d9195 52%,#b9bbbd 70%,#f4f3ef)}
+  .bank .pct{grid-row:3;font-size:30px;line-height:1;text-align:center}
+  .bank .mute{grid-row:4;width:100%}
+  .bank .pin{position:absolute;top:4px;right:4px;margin:0;width:36px;height:36px;font-size:0;text-decoration:none;border-radius:10px}
+  .bank .pin::before{content:"\00d7";font-size:22px;line-height:1}
+  .bank .pin:hover{background:#ffffff14}
+  .bank .empty{width:136px;height:var(--tall,476px);padding:14px}
+  #others{display:grid;grid-template-columns:1fr 1fr;gap:12px 34px;align-items:start}
+}
+summary{color:var(--soft);cursor:pointer;min-height:44px;display:flex;align-items:center;width:fit-content}
+summary:hover{color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";width:1.2em}details[open] summary::before{content:"\2212"}
+
+dialog{border:1px solid #434b54;border-radius:20px;background:linear-gradient(#262b31,#15181c);color:var(--ink);padding:22px;width:min(410px,calc(100vw - 32px));box-shadow:inset 0 1px #ffffff26,0 30px 80px #000}
+dialog[open]{animation:rise .25s cubic-bezier(.2,.8,.3,1)}
+dialog::backdrop{background:#050607b8;backdrop-filter:blur(8px)}
+dialog p{margin:0 0 14px}
+#qr{background:#fff;padding:12px;border-radius:12px;width:232px;margin:0 auto 14px}
+#qr svg{display:block;width:100%;height:auto}
+#links{overflow-wrap:anywhere;font-size:14px;color:var(--soft);margin:0 0 14px;padding:0;list-style:none;display:grid;gap:4px;user-select:all}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#slThere .note{margin-bottom:14px}
+.field{display:block;margin:0 0 14px}.field input{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 12px;border:1px solid #434b54;border-radius:10px;background:var(--slot)}
+.pick{display:flex;gap:10px;align-items:center;min-height:44px}.pick input{width:20px;height:20px;accent-color:var(--ink)}
+/* Signal lights: grey when silent, the channel's colour when sound is passing */
+.ico{position:relative}
+.dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:#3b434b;box-shadow:0 0 0 2px var(--plate2)}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:color-mix(in srgb,var(--c) 75%,#fff);box-shadow:0 0 9px 2px var(--c);opacity:min(1,var(--m)/40);transition:opacity .12s linear}
+.muted .dot::after{opacity:0}
+.meters .fill{--led:90deg;-webkit-mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px);mask-image:repeating-linear-gradient(var(--led),#000 0 5px,transparent 5px 7px)}
+@media (min-width:740px){.bank .meters .fill,.bank .meters .level{--led:0deg}}
+
+/* Discord */
+.voice{--c:#8f9bff;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 13%,transparent),transparent 46%),linear-gradient(var(--plate),var(--plate2));box-shadow:inset 0 1px #ffffff1a,0 10px 22px #0007}
+.key{min-height:92px;display:grid;place-content:center;justify-items:center;gap:8px;border-radius:14px;border:1px solid #3a4149;font-size:16px;background:linear-gradient(165deg,#2c3138,#16191d 65%);box-shadow:inset 0 1px #ffffff24,inset 0 -8px 16px #0006,0 4px 0 #07080a,0 10px 18px #0008;transition:transform .1s}
+.key svg{width:32px;height:32px;fill:none;stroke:var(--c);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c) 60%,transparent))}
+.key:hover:not(:disabled){border-color:#6a747e}
+.key:active:not(:disabled){transform:translateY(3px)}
+.key[aria-pressed=true]{color:#1d0302;font-weight:600;border-color:#ff9a8f;background:radial-gradient(120% 90% at 50% 0,#ff9184,#ff4a3d 50%,#e3271c);box-shadow:inset 0 1px #ffd9d4,0 1px 0 #5c0d08,0 0 24px #ff3b3088;transform:translateY(2px)}
+.key[aria-pressed=true] svg{stroke:#1d0302;filter:none}
+.key:disabled{cursor:default;color:var(--soft)}.key:disabled svg{stroke:#6b737b;filter:none}
+.voice .note{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}.voice .plain{grid-column:1/-1}
+.steps{margin:14px 0;padding-left:20px;display:grid;gap:6px;font-size:15px}.steps a{color:#a9b3ff}.steps code{font-size:15px;color:#fff;user-select:all}
+
+/* Updates */
+#updBtn{border-color:#8fd3a8;color:#b9f3cc}#updBtn::before{content:"";width:8px;height:8px;border-radius:50%;background:#6fe39a;display:inline-block;margin-right:8px}
+#updNotes{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.4;max-height:34vh;overflow-y:auto;overflow-wrap:anywhere}#updNotes:empty{display:none}#updNotes li{margin-bottom:4px}
+#updSaid{margin:0 0 14px;font-size:15px;line-height:1.35}#updSaid:empty{display:none}
+#version{font-size:14px;color:var(--soft);white-space:nowrap}#version:empty{display:none}
+
+@media (max-width:900px){header:has(#updBtn:not([hidden])) #phoneBtn{display:none}}
+
+/* Start and stop with a timer: one button in the top bar, off until someone turns it on */
+#airBox{position:relative;display:flex}
+#airBtn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#airBtn>*{position:relative}#airBtn i{width:10px;height:10px;flex:none;border-radius:50%;background:#6b737b}
+#airBtn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#airBtn::before{content:"";position:absolute;inset:0;background:#ff4a3d;opacity:.6;transform:scaleX(0);transform-origin:left;transition:transform .15s}
+#airBtn.holding::before{transform:scaleX(1);transition:transform 1s linear}
+#airBtn.onair{border-color:#ff6a5e;box-shadow:inset 0 1px #ffffff26,0 0 18px #ff3b3055}#airBtn.onair i{background:#ff4a3d;box-shadow:0 0 10px 2px #ff4a3d}
+#airTime{font-weight:600;font-variant-numeric:tabular-nums}
+#airBtn:disabled{color:var(--soft)}
+#airNote{position:absolute;z-index:20;top:calc(100% + 8px);right:0;width:max-content;max-width:min(270px,calc(100vw - 32px));margin:0;padding:9px 13px;border-radius:11px;border:1px solid #6a747e;background:#23282e;box-shadow:0 10px 28px #000c;font-size:14px;line-height:1.3;color:var(--ink)}
+.edit #airBtn:not(.on){color:var(--soft)}.edit #airBtn.on{border-color:var(--focus);color:var(--focus)}
+@media (min-width:740px) and (max-width:900px){header .acts{gap:6px}header .plain{padding:0 9px;font-size:14px;white-space:nowrap}#airBtn{gap:7px}}
+@media (min-width:740px) and (max-width:820px){body:not(.app) header:has(#airBox:not([hidden])):has(#phoneBtn:not([hidden])) h1,.app:not(.lean) header:has(#airBox:not([hidden])):has(#phoneBtn:not([hidden])) h1{display:none}header .acts{margin-left:auto}}
+
+/* Chat: the only thing on a wide screen that scrolls up and down, and only inside its own box */
+#desk .chat,.chat{--c:#b98cff;display:flex;flex-direction:column;gap:8px;position:relative;padding:10px}
+#chatLog{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#4b535b transparent;font-size:15px;line-height:1.35;overflow-wrap:anywhere;padding-right:4px}
+#chatLog:focus-visible{outline:2px solid var(--focus);outline-offset:3px;border-radius:6px}
+#chatLog p{margin:0 0 5px}#chatLog b{font-weight:600}#chatLog i{font-style:normal;font-size:11px;font-weight:600;border-radius:4px;padding:1px 4px;margin-right:5px;background:#3a4149;color:var(--ink);vertical-align:1px}
+#chatLog .event{padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--c) 22%,transparent)}
+#chatNew{position:absolute;left:50%;bottom:12px;translate:-50% 0;min-height:44px;white-space:nowrap}
+#chatForm{margin:auto 0;display:grid;gap:8px}#chatForm .field{margin:0}#chatForm .field input{font-size:16px}
+.chat .note{margin:0}
+@media (max-width:739px){#desk .chat,.chat{height:min(420px,60vh)}}
+@media (min-width:740px){#desk .voice.chat{width:300px}.short #desk .voice.chat{width:280px;padding:10px}}
+
+/* Music */
+.music{--c:#ffc861;grid-template-columns:1fr 1fr 1fr}
+#song{grid-column:1/-1;min-width:0;text-align:center;line-height:1.25}
+#song b,#song span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#song b{font-weight:600;font-size:16px}#song span{font-size:14px;color:var(--soft);-webkit-line-clamp:1}
+.music .key{min-height:64px}#mBack{order:1}#mPlay{order:2}#mNext{order:3}
+@media (min-width:740px){
+  #desk .music{grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1.5fr) minmax(0,1fr)}#desk .music .key{min-height:0;order:0}#mPlay{grid-column:1/-1}
+  .tight #song b{font-size:14px;-webkit-line-clamp:1}.tight #song span{font-size:13px}
+}
+
+/* First-time questions */
+.use{display:flex;gap:14px;align-items:center;min-height:60px;padding:9px 14px;margin-bottom:8px;border:1px solid #434b54;border-radius:12px;background:var(--slot);cursor:pointer}
+.use input{width:22px;height:22px;flex:none;accent-color:var(--ink)}.use span{font-size:14px;line-height:1.3;color:var(--soft)}.use b{display:block;font-size:16px;font-weight:600;color:var(--ink)}
+.use:has(:checked){border-color:#8d959d}.use input:focus-visible{outline:none}.use:has(:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
+@media (min-width:700px){#hello{width:640px}.uses{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}}
+#useWhere{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 0 8px 50px}#useWhere .pick{min-height:40px}
+@media (max-height:700px){#hello{padding:14px 18px}#hello .note{margin-bottom:8px}.use{min-height:52px;padding:5px 12px;margin-bottom:6px}}
+
+/* Talk to: who can hear you. The lit key is what is really happening, not just the last tap */
+.talk{--c:#5fe0b0;grid-template-columns:repeat(3,1fr)}
+.talk .key{padding:0 4px}
+.talk .key[aria-pressed=true]{color:#04231a;border-color:#c4ffe9;background:radial-gradient(120% 90% at 50% 0,#a5f7d8,#5fe0b0 50%,#35bd8c);box-shadow:inset 0 1px #e6fff6,0 1px 0 #0a4a36,0 0 24px #5fe0b066}
+.talk .key[aria-pressed=true] svg{stroke:#04231a}
+.talk .key.wait{border-color:var(--c);animation:waiting .7s infinite alternate}
+@keyframes waiting{to{border-color:#3a4149}}
+#talkMics{display:grid;gap:8px;margin-bottom:16px}#talkMics button{min-height:48px;text-align:left}
+@media (min-width:740px){#desk .talk{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}#desk .talk .key{min-height:0}}
+
+/* Fit: when the screen is short, the scene keys slim down and the faders take the height that is left */
+.short header{height:62px;padding-bottom:8px}.short h1{font-size:28px}
+.short main{gap:14px}
+.short h2{font-size:15px}.short .head{margin-bottom:4px;min-height:28px}.short .head .link{min-height:36px}
+.short #sceneList{gap:9px;grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}
+.short .scene{min-height:66px;flex-direction:row;align-items:center;justify-content:flex-start;padding:6px 13px;font-size:15px;border-radius:13px;box-shadow:inset 0 1px #ffffff24,inset 0 -8px 14px #0006,0 3px 0 #07080a,0 6px 12px #0009}
+.short .scene[aria-pressed=true]{transform:translateY(2px);box-shadow:inset 0 1px #ffd9d4,0 1px 0 #5c0d08,0 0 16px #ff3b3088}
+.short .scene svg{width:23px;height:23px;flex:none}.short .scene span{min-width:0}
+@media (min-width:740px){
+  .short #desk{gap:14px 20px}
+  .short .bank{gap:10px}
+  .short .bank .strip,.short .bank .empty{width:118px}
+  .short .bank .strip{padding-inline:8px}.short .bank .name{font-size:15px}
+  .short #desk .voice{width:140px;padding:11px;gap:10px}
+  .tight .bank .strip{gap:6px;padding:9px 9px 10px}
+  .tight .bank .who{gap:4px}
+  .tight .bank .ico{width:32px;height:32px;border-radius:9px}.tight .bank .ico img{width:22px;height:22px}.tight .bank .ico svg{width:18px;height:18px}
+  .tight .bank .label{height:36px}.tight .bank .name{font-size:14px}
+  .tight .bank .pct{font-size:22px}
+  .tight .bank .mute{min-height:40px}
+  .tight .key{min-height:0;gap:4px;font-size:15px}.tight .key svg{width:26px;height:26px}
+  .tight .voice .note{font-size:13px;line-height:1.2}
+}
+/* Wide screens never scroll: channels share one row, the rest lives in a panel */
+:root{--sab:env(safe-area-inset-bottom,0px)}
+#deskWrap{position:relative;min-width:0}
+.turn{position:absolute;z-index:6;top:50%;width:48px;height:88px;margin-top:-30px;padding:0;border-radius:14px;border:1px solid #6a747e;background:#23282eee;box-shadow:0 8px 24px #000c;display:grid;place-items:center}
+.turn svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#turnBack,#turnOn{right:0}#turnBack{margin-top:-101px}#turnOn{margin-top:-5px}
+.turn{width:44px}
+@media (min-width:740px){
+  body:not(.edit) #others{display:none}
+  body:not(.edit) #desk{flex-wrap:nowrap;overflow:hidden;margin:0 -16px;padding:0 16px 14px}
+  body:not(.edit) #desk>section{flex:none}
+  body:not(.edit) #desk .note{max-width:150px}
+  body:not(.edit) .bank{flex-wrap:nowrap}
+  body:not(.edit) .bank .strip,body:not(.edit) .bank .empty{width:var(--chan,136px)}
+  body:not(.edit) .paged{padding:0 54px 0 0}body:not(.edit) .paged #desk{margin:0;padding:0 0 14px}
+  .slim .bank .strip{padding-inline:5px}.slim .bank .name{font-size:13px;letter-spacing:-.02em}.slim .bank .pct{font-size:22px}.slim #desk h2{font-size:14px;white-space:nowrap}.slim .bank .mute{min-width:0;font-size:15px}
+}
+html.locked,html.locked body{height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+html.locked body{padding-bottom:0;touch-action:pan-x}
+html.locked header,html.locked .head,html.locked #desk h2{touch-action:none}
+html.locked .fader{touch-action:none}
+html.swipe #desk,html.swipe #sceneList{overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x;overscroll-behavior-x:contain;scrollbar-width:none;--l:0px;--r:0px;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--l) calc(100% - var(--r)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--l) calc(100% - var(--r)),transparent)}
+html.swipe #desk::-webkit-scrollbar,html.swipe #sceneList::-webkit-scrollbar{display:none}
+html.swipe #sceneList{grid-template-columns:var(--cols)!important;margin:-10px -16px;padding:10px 16px 14px}
+html.swipe #desk.before,html.swipe #sceneList.before{--l:64px}html.swipe #desk.after,html.swipe #sceneList.after{--r:64px}
+html.swipe .turn{display:none}
+/* Opened from the Home Screen: iPadOS blurs the top of the window, so nothing sits there */
+.app header{height:104px;padding-bottom:10px}
+.app.lean header{height:92px;padding-bottom:4px;pointer-events:none}.app.lean header .acts{pointer-events:auto}
+.app.lean h1{visibility:hidden}
+.app.lean #scenes>.head{width:max-content;margin-top:-56px;height:44px;margin-bottom:20px;position:relative}
+.app.lean #scenes>.head h2{font-size:20px}
+.app #othersBox{margin-top:50px;max-height:calc(100dvh - 60px)}
+#othersBox{width:min(1400px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:14px 16px 16px;overflow:auto}
+#othersBox .head{margin-bottom:6px}#othersBox .go{min-width:96px}
+#othersList{display:grid;gap:10px}
+#othersList details{margin:0}
+#othersList summary{min-height:0;pointer-events:none;color:var(--soft);font-size:15px;margin-bottom:6px}#othersList summary::before{display:none}
+#othersList .rows{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}
+#othersList .strip{grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 10px;padding:4px 10px 3px;border-radius:12px;box-shadow:inset 0 1px #ffffff1a;animation:none}
+#othersList .who{grid-column:1/-1}
+#othersList .sub,#othersList .ico>:not(.dot){display:none}
+#othersList .who{gap:8px}#othersList .ico{width:10px;height:10px;background:none;box-shadow:none;border-radius:50%}#othersList .dot{inset:0;box-shadow:none}
+#othersList .name{font-size:14px;line-height:1.2;-webkit-line-clamp:1}
+#othersList .pct{font-size:17px;min-width:42px;grid-row:2;grid-column:2}
+#othersList .mute{min-width:66px;min-height:38px;font-size:14px;grid-row:2;grid-column:3}
+#othersList .pin{grid-row:2;grid-column:4;margin:0;min-height:38px;min-width:36px;padding:0;font-size:0;justify-self:auto}
+#othersList .pin::before{content:"Pin";font-size:14px;text-decoration:underline;text-underline-offset:3px}
+#othersList .fader{grid-row:2;grid-column:1;height:36px;touch-action:none}#othersList .well{inset:12px 0}#othersList .cap{top:4px;height:28px}
+
+/* Fix audio */
+#fixBox{width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+#fixBox ul{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px}
+#fixBox li{position:relative;padding-left:26px;line-height:1.3}
+#fixBox li::before{content:"";position:absolute;left:3px;top:.3em;width:12px;height:12px;border-radius:50%;background:#79d18b;box-shadow:0 0 8px #79d18b88}
+#fixBox li.bad::before{background:#ff5b50;box-shadow:0 0 10px #ff5b50}
+#fixBox li.wait{color:var(--soft)}#fixBox li.wait::before{background:#6b737b;box-shadow:none}
+#fixSaid{padding:12px!important;border-radius:12px;background:var(--slot)}
+#fixRun{width:100%;min-height:54px;font-size:18px;margin-bottom:14px}
+#fixBox .field{margin-bottom:10px}
+#fixBox select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;border:1px solid #434b54;border-radius:10px;background:var(--slot);color:var(--ink);font-size:16px}
+#fixVm{width:100%;margin-bottom:10px}
+#fixAutoRow{margin-bottom:10px;line-height:1.25}#fixAutoRow input{flex:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+#fixBox .note{font-size:14px;margin:0}
+#fixBox button:disabled,#fixBox select:disabled{opacity:.5;cursor:default}
+.app #fixBox{margin-top:50px;max-height:calc(100dvh - 60px)}
+header .acts{flex-wrap:nowrap}header .plain{white-space:nowrap}header h1{white-space:nowrap}
+@media (max-width:1000px){header .acts{gap:8px}header .plain{padding:0 11px;font-size:15px}}
+@media (max-width:739px){header{height:auto;min-height:112px;padding-top:max(14px,env(safe-area-inset-top))}header .acts{flex-wrap:wrap}}
+@media (max-width:480px){.pair{grid-template-columns:1fr}}
+@media (max-height:740px){#fixBox{padding:14px 18px}#fixBox ul{gap:4px;margin-bottom:9px}#fixRun{min-height:46px;margin-bottom:9px}#fixBox .field,#fixVm,#fixAutoRow,.pair{margin-bottom:7px}#fixAutoRow{min-height:36px}}
+
+/* Customize */
+.cell{position:relative;display:grid;min-width:0}
+#sceneList,.bank,#desk{position:relative}
+.tools,.sec{display:none}
+.edit .cell>.tools,.edit .bank .strip>.tools{display:block;position:absolute;inset:0;z-index:3}
+.eye{position:absolute;inset:0;width:100%;padding:0;border:2px dashed #ffffff2e;border-radius:16px;background:none;cursor:grab;touch-action:pan-y}
+.eye:hover{border-color:var(--focus)}
+.eye span{position:absolute;right:6px;top:6px;display:flex;align-items:center;gap:5px;height:28px;padding:0 9px 0 7px;border-radius:8px;background:#f1efe9;color:#15171a;font-size:14px;font-weight:600}
+.eye svg,.sec svg,.grip svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.grip{position:absolute;left:2px;bottom:2px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:#0a0b0dcc;color:#f1efe9;cursor:grab;touch-action:none}
+.grip svg{width:22px;height:22px;fill:currentColor;stroke:none}
+.cell .grip{left:6px;top:6px;bottom:auto}
+.bank .grip{left:10px;top:8px;bottom:auto;box-shadow:0 0 0 1px #ffffff2e}
+.bank .eye span{right:14px;top:12px;width:88px;height:44px;justify-content:center;font-size:16px}
+@media (min-width:740px){.bank .grip{left:50%;top:50%;margin:-22px}.bank .eye span{top:auto;bottom:11px;left:11px;right:11px;width:auto}}
+@media (max-width:739px){.cell .grip{left:0;top:50%;margin-top:-22px}.cell .eye b{display:none}.cell .eye span{top:50%;margin-top:-15px;right:8px;width:32px;height:30px;justify-content:center;padding:0}.edit .cell .scene{padding:8px 44px 8px 14px}}
+.edit .bank .pin{display:none}
+.edit .off>:not(.tools):not(.head),.edit .off.strip>:not(.tools),.edit #others.off>details{opacity:.24;filter:grayscale(1)}
+.off>.tools .eye span{background:var(--focus)}
+.edit .head{flex-wrap:wrap;gap:4px 10px;justify-content:flex-start}
+.edit .sec{display:flex;gap:6px}
+.sec button{position:static;margin:0;min-height:44px;height:44px;border-radius:10px;border:1px solid #434b54;background:#191d21;color:var(--ink);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:14px;box-shadow:none}
+.sec .grip{width:44px;justify-content:center;padding:0}
+.edit .off>.head .hideSec{background:var(--focus);color:#15171a}
+.gone{display:none!important}
+#othersHead{display:none}.edit #othersHead{display:flex;grid-column:1/-1}
+.scenesLast #scenes{order:1}.scenesLast #others{order:2}
+.drag{z-index:20!important;scale:1.04;filter:drop-shadow(0 22px 26px #000);cursor:grabbing!important}
+.drag *{cursor:grabbing!important}
+.strip,.scene,.key,.grip,.eye{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+body.busy{user-select:none;-webkit-user-select:none}
+#editBar{position:fixed;z-index:30;left:50%;translate:-50% 0;bottom:max(14px,env(safe-area-inset-bottom));width:min(620px,calc(100vw - 24px));display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:10px 10px 10px 18px;border:1px solid #555f69;border-radius:18px;background:linear-gradient(#2d333a,#1a1e22);box-shadow:inset 0 1px #ffffff2b,0 18px 50px #000}
+#editBar p{margin:0}
+.edit{padding-bottom:150px}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:480px){header .plain{padding:0 10px;font-size:14px;white-space:nowrap}h1{font-size:22px;white-space:nowrap}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="aura"></div>
+<header><canvas id="ribbon" aria-hidden="true"></canvas><div class="bar"><h1>Desk Mixer</h1><div class="acts"><div id="airBox" hidden><button class="plain" id="airBtn" type="button"></button><p id="airNote" role="status" hidden></p></div><button class="plain" id="updBtn" type="button" hidden>Update</button><button class="plain" id="fixBtn">Fix audio</button><button class="plain" id="othersBtn" hidden>Other devices</button><button class="plain" id="editBtn" aria-pressed="false">Customize</button><button class="plain" id="phoneBtn" hidden>Phone or iPad</button></div></div></header>
+<div id="notice" role="alert" hidden></div>
+<main>
+  <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Streamlabs scenes</h2><button class="link" id="slBtn" hidden>Connection</button></div><p class="note" id="sceneNote">Looking for Streamlabs Desktop…</p><div id="sceneList"></div></section>
+  <div id="deskWrap"><button class="turn" id="turnBack" type="button" aria-label="Show earlier channels" hidden></button><button class="turn" id="turnOn" type="button" aria-label="Show more channels" hidden></button>
+  <div id="desk" class="rows">
+    <section id="secMic" aria-labelledby="hm"><div class="head"><h2 id="hm">Microphone</h2></div><p class="note" id="micNote" hidden>No microphone is connected.</p><div class="rows bank" id="mainMic"></div></section>
+    <section id="secOut" aria-labelledby="ho"><div class="head"><h2 id="ho">Main volume</h2></div><p class="note" id="outNote" hidden>No speakers or headphones are connected.</p><div class="rows bank" id="mainOut"></div></section>
+    <section id="secChat" aria-labelledby="hch"><div class="head"><h2 id="hch">Chat</h2></div><div class="voice chat" id="chat">
+      <div id="chatLog" role="log" aria-label="Twitch chat" tabindex="0"></div><button class="go" id="chatNew" type="button" hidden>New messages</button><p class="note" id="chatNote" hidden></p>
+      <form id="chatForm" hidden><label class="field">Twitch channel<input id="chatName" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourname"></label><button class="go">Show chat</button><button class="plain" type="button" id="chatAuto" hidden></button><p class="note" id="chatErr" role="alert" hidden></p></form></div></section>
+    <section id="secTalk" aria-labelledby="ht"><div class="head"><h2 id="ht">Talk to</h2></div><div class="voice talk" id="talk">
+      <button class="key" id="tAll" type="button" aria-pressed="false"></button><button class="key" id="tStream" type="button" aria-pressed="false"></button><button class="key" id="tDiscord" type="button" aria-pressed="false"></button>
+      <p class="note" id="tNote" role="status"></p></div></section>
+    <section id="secDiscord" aria-labelledby="hd"><div class="head"><h2 id="hd">Discord</h2></div><div class="voice" id="voice">
+      <button class="key" id="dMute" type="button" aria-pressed="false"></button><button class="key" id="dDeaf" type="button" aria-pressed="false"></button>
+      <p class="note" id="dNote"></p><button class="plain" id="dSetup" type="button" hidden>Set up</button></div></section>
+    <section id="secMusic" aria-labelledby="hmu"><div class="head"><h2 id="hmu">Music</h2></div><div class="voice music" id="music">
+      <div id="song"><b id="songTitle"></b><span id="songBy"></span></div>
+      <button class="key" id="mPlay" type="button"></button><button class="key" id="mBack" type="button" aria-label="Previous song"></button><button class="key" id="mNext" type="button" aria-label="Next song"></button></div></section>
+    <section id="secStream" aria-labelledby="hst"><div class="head"><h2 id="hst">Stream audio</h2></div><p class="note" id="strNote"></p><div class="rows bank" id="stream"></div></section>
+    <section id="secApps" aria-labelledby="ha"><div class="head"><h2 id="ha">Apps</h2></div><div class="rows bank" id="apps"><div class="empty" id="appNote">The next app that plays sound shows up here</div></div></section>
+  </div></div>
+  <div id="others"><div class="head" id="othersHead"><h2>Other devices</h2></div><details id="moreMics" hidden><summary></summary><div class="rows"></div></details><details id="moreOuts" hidden><summary></summary><div class="rows"></div></details></div>
+</main>
+<div id="editBar" role="region" aria-label="Customize" hidden><p id="editHelp">Tap to hide or show. Drag to move.</p><div class="acts"><span id="version"></span><button class="plain" id="updEdit" type="button" hidden></button><button class="plain" id="helloBtn" hidden>Setup</button><button class="plain" id="resetBtn">Reset layout</button><button class="go" id="doneBtn">Done</button></div></div>
+<div id="say" aria-live="polite"></div>
+<dialog id="phone" aria-labelledby="hp">
+  <h2 id="hp">Use on your phone or iPad</h2>
+  <div id="phoneOff"><p>Your phone or iPad needs to be on the same network as this PC. If Windows asks about network access, choose Allow.</p></div>
+  <div id="phoneOn" hidden><p>Scan this with the camera on your phone or iPad. The same code works for both. Anyone who has it can change your volume and scenes.</p><div id="qr"></div><ul id="links"></ul></div>
+  <p id="phoneErr" role="alert" hidden></p>
+  <div class="acts"><button class="plain" id="phoneClose">Close</button><button class="go" id="phoneToggle">Turn on access</button></div>
+</dialog>
+<dialog id="othersBox" aria-labelledby="hob"><div class="head"><h2 id="hob">Other devices</h2><button class="go" id="othersClose" type="button">Done</button></div><div id="othersList"></div></dialog>
+<dialog id="hello" aria-labelledby="hhl"><form id="helloForm">
+  <h2 id="hhl">Welcome to Desk Mixer</h2>
+  <p class="note">It controls the volume of every app on this PC. Tick what else you use, and the rest stays out of the way.</p>
+  <label class="use"><input type="checkbox" id="useSl"><span><b>Streamlabs Desktop</b>Switch scenes and mix your stream</span></label>
+  <div id="useWhere" role="radiogroup" aria-label="Where Streamlabs Desktop runs"><label class="pick"><input type="radio" name="at" value="here" checked> On this PC</label><label class="pick"><input type="radio" name="at" value="there"> On another PC</label><label class="pick"><input type="checkbox" id="useAir"> Start and stop button with timer</label></div>
+  <div class="uses"><label class="use"><input type="checkbox" id="useDc"><span><b>Discord</b>Mute and deafen. Takes a few minutes to set up</span></label>
+  <label class="use"><input type="checkbox" id="useMu"><span><b>Music controls</b>Play, pause and skip in Spotify and most players</span></label>
+  <label class="use"><input type="checkbox" id="useCh"><span><b>Twitch chat</b>Read your chat next to the faders</span></label>
+  <label class="use"><input type="checkbox" id="usePh"><span><b>Phone or iPad</b>Use the mixer from there, on the same network</span></label></div>
+  <p class="note">You can change this later under Customize.</p>
+  <div class="acts"><button class="plain" type="button" id="helloSkip">Skip</button><button class="go">Continue</button></div>
+</form></dialog>
+<dialog id="upd" aria-labelledby="hup"><h2 id="hup"></h2><p class="note" id="updHave"></p><ul id="updNotes"></ul><p id="updSaid" role="status"></p><div class="acts"><button class="plain" type="button" id="updLater">Later</button><button class="go" type="button" id="updGo">Update now</button></div></dialog>
+<dialog id="airAsk" aria-labelledby="haa"><h2 id="haa"></h2><div class="acts"><button class="plain" type="button" id="airNo">Cancel</button><button class="go" type="button" id="airYes"></button></div></dialog>
+<dialog id="talkPick" aria-labelledby="htp"><h2 id="htp">Which one is your mic?</h2><p class="note">Talk to turns this one on and off for your stream.</p><div id="talkMics"></div><div class="acts"><button class="plain" type="button" id="talkClose">Cancel</button></div></dialog>
+<dialog id="fixBox" aria-labelledby="hfx"><div class="head"><h2 id="hfx">Fix audio</h2><button class="plain" id="fixClose" type="button">Close</button></div>
+  <ul id="fixLines" aria-live="polite"></ul>
+  <button class="go" id="fixRun" type="button">Fix sound now</button>
+  <ul id="fixSaid" aria-live="polite" hidden></ul>
+  <label class="field">Play sound through (remembered as your usual)<select id="fixOut"></select></label>
+  <button class="plain" id="fixVm" type="button" hidden>Send Voicemeeter there too</button>
+  <label class="pick" id="fixAutoRow"><input type="checkbox" id="fixAuto"> <span id="fixAutoText"></span></label>
+  <div class="pair"><button class="plain" id="fixTest" type="button">Play a test sound</button><button class="plain" id="fixWindows" type="button">Restart Windows audio</button></div>
+  <p class="note">Restart Windows audio is the last step before a reboot. You approve it on the PC, and every app’s sound cuts out for a few seconds.</p>
+</dialog>
+<dialog id="dc" aria-labelledby="hdc"><form id="dcForm">
+  <h2 id="hdc">Set up Discord</h2>
+  <p class="note">Discord only lets an app you register control your mic, so this is a one-time setup.</p>
+  <ol class="steps"><li>Open the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Discord developer page</a> and choose New Application. Any name works.</li>
+  <li>On its OAuth2 page, add this redirect and save:<br><code>http://localhost:8770</code></li>
+  <li>Copy the Client ID and Client Secret from that page into here.</li>
+  <li>Choose Connect, then approve the request that pops up in Discord on this PC.</li></ol>
+  <label class="field">Client ID<input id="dcId" autocomplete="off" inputmode="numeric" spellcheck="false"></label>
+  <label class="field">Client Secret<input id="dcSecret" type="password" autocomplete="off"></label>
+  <p id="dcErr" role="alert" hidden></p>
+  <div class="acts"><button class="plain" type="button" id="dcRemove" hidden>Disconnect</button><button class="plain" type="button" id="dcClose">Cancel</button><button class="go">Connect</button></div>
+</form></dialog>
+<dialog id="sl" aria-labelledby="hsl"><form id="slForm">
+  <h2 id="hsl">Where is Streamlabs Desktop?</h2>
+  <label class="pick"><input type="radio" name="where" value="here"> On this PC</label>
+  <label class="pick"><input type="radio" name="where" value="there"> On another PC</label>
+  <div id="slThere"><p class="note">On that PC, open Streamlabs Desktop and go to Settings, then Remote Control. Turn on “Allow third party connections”, then copy the IP address and API token here.</p>
+  <label class="field">IP address<input id="slHost" autocomplete="off" spellcheck="false" placeholder="192.168.1.20"></label>
+  <label class="field">API token<input id="slToken" type="password" autocomplete="off"></label>
+  <label class="field">Level link (optional)<input id="slMic" type="password" autocomplete="off"></label>
+  <p class="note" id="slMicNote"></p></div>
+  <p id="slErr" role="alert" hidden></p>
+  <div class="acts"><button class="plain" type="button" id="slClose">Cancel</button><button class="go">Connect</button></div>
+</form></dialog>
+<script>//---------------------------------------------------------------------
+//
+// QR Code Generator for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//  http://www.opensource.org/licenses/mit-license.php
+//
+// The word 'QR Code' is registered trademark of
+// DENSO WAVE INCORPORATED
+//  http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+
+var qrcode = function() {
+
+  //---------------------------------------------------------------------
+  // qrcode
+  //---------------------------------------------------------------------
+
+  /**
+   * qrcode
+   * @param typeNumber 1 to 40
+   * @param errorCorrectionLevel 'L','M','Q','H'
+   */
+  var qrcode = function(typeNumber, errorCorrectionLevel) {
+
+    var PAD0 = 0xEC;
+    var PAD1 = 0x11;
+
+    var _typeNumber = typeNumber;
+    var _errorCorrectionLevel = QRErrorCorrectionLevel[errorCorrectionLevel];
+    var _modules = null;
+    var _moduleCount = 0;
+    var _dataCache = null;
+    var _dataList = [];
+
+    var _this = {};
+
+    var makeImpl = function(test, maskPattern) {
+
+      _moduleCount = _typeNumber * 4 + 17;
+      _modules = function(moduleCount) {
+        var modules = new Array(moduleCount);
+        for (var row = 0; row < moduleCount; row += 1) {
+          modules[row] = new Array(moduleCount);
+          for (var col = 0; col < moduleCount; col += 1) {
+            modules[row][col] = null;
+          }
+        }
+        return modules;
+      }(_moduleCount);
+
+      setupPositionProbePattern(0, 0);
+      setupPositionProbePattern(_moduleCount - 7, 0);
+      setupPositionProbePattern(0, _moduleCount - 7);
+      setupPositionAdjustPattern();
+      setupTimingPattern();
+      setupTypeInfo(test, maskPattern);
+
+      if (_typeNumber >= 7) {
+        setupTypeNumber(test);
+      }
+
+      if (_dataCache == null) {
+        _dataCache = createData(_typeNumber, _errorCorrectionLevel, _dataList);
+      }
+
+      mapData(_dataCache, maskPattern);
+    };
+
+    var setupPositionProbePattern = function(row, col) {
+
+      for (var r = -1; r <= 7; r += 1) {
+
+        if (row + r <= -1 || _moduleCount <= row + r) continue;
+
+        for (var c = -1; c <= 7; c += 1) {
+
+          if (col + c <= -1 || _moduleCount <= col + c) continue;
+
+          if ( (0 <= r && r <= 6 && (c == 0 || c == 6) )
+              || (0 <= c && c <= 6 && (r == 0 || r == 6) )
+              || (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+            _modules[row + r][col + c] = true;
+          } else {
+            _modules[row + r][col + c] = false;
+          }
+        }
+      }
+    };
+
+    var getBestMaskPattern = function() {
+
+      var minLostPoint = 0;
+      var pattern = 0;
+
+      for (var i = 0; i < 8; i += 1) {
+
+        makeImpl(true, i);
+
+        var lostPoint = QRUtil.getLostPoint(_this);
+
+        if (i == 0 || minLostPoint > lostPoint) {
+          minLostPoint = lostPoint;
+          pattern = i;
+        }
+      }
+
+      return pattern;
+    };
+
+    var setupTimingPattern = function() {
+
+      for (var r = 8; r < _moduleCount - 8; r += 1) {
+        if (_modules[r][6] != null) {
+          continue;
+        }
+        _modules[r][6] = (r % 2 == 0);
+      }
+
+      for (var c = 8; c < _moduleCount - 8; c += 1) {
+        if (_modules[6][c] != null) {
+          continue;
+        }
+        _modules[6][c] = (c % 2 == 0);
+      }
+    };
+
+    var setupPositionAdjustPattern = function() {
+
+      var pos = QRUtil.getPatternPosition(_typeNumber);
+
+      for (var i = 0; i < pos.length; i += 1) {
+
+        for (var j = 0; j < pos.length; j += 1) {
+
+          var row = pos[i];
+          var col = pos[j];
+
+          if (_modules[row][col] != null) {
+            continue;
+          }
+
+          for (var r = -2; r <= 2; r += 1) {
+
+            for (var c = -2; c <= 2; c += 1) {
+
+              if (r == -2 || r == 2 || c == -2 || c == 2
+                  || (r == 0 && c == 0) ) {
+                _modules[row + r][col + c] = true;
+              } else {
+                _modules[row + r][col + c] = false;
+              }
+            }
+          }
+        }
+      }
+    };
+
+    var setupTypeNumber = function(test) {
+
+      var bits = QRUtil.getBCHTypeNumber(_typeNumber);
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[Math.floor(i / 3)][i % 3 + _moduleCount - 8 - 3] = mod;
+      }
+
+      for (var i = 0; i < 18; i += 1) {
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+        _modules[i % 3 + _moduleCount - 8 - 3][Math.floor(i / 3)] = mod;
+      }
+    };
+
+    var setupTypeInfo = function(test, maskPattern) {
+
+      var data = (_errorCorrectionLevel << 3) | maskPattern;
+      var bits = QRUtil.getBCHTypeInfo(data);
+
+      // vertical
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 6) {
+          _modules[i][8] = mod;
+        } else if (i < 8) {
+          _modules[i + 1][8] = mod;
+        } else {
+          _modules[_moduleCount - 15 + i][8] = mod;
+        }
+      }
+
+      // horizontal
+      for (var i = 0; i < 15; i += 1) {
+
+        var mod = (!test && ( (bits >> i) & 1) == 1);
+
+        if (i < 8) {
+          _modules[8][_moduleCount - i - 1] = mod;
+        } else if (i < 9) {
+          _modules[8][15 - i - 1 + 1] = mod;
+        } else {
+          _modules[8][15 - i - 1] = mod;
+        }
+      }
+
+      // fixed module
+      _modules[_moduleCount - 8][8] = (!test);
+    };
+
+    var mapData = function(data, maskPattern) {
+
+      var inc = -1;
+      var row = _moduleCount - 1;
+      var bitIndex = 7;
+      var byteIndex = 0;
+      var maskFunc = QRUtil.getMaskFunction(maskPattern);
+
+      for (var col = _moduleCount - 1; col > 0; col -= 2) {
+
+        if (col == 6) col -= 1;
+
+        while (true) {
+
+          for (var c = 0; c < 2; c += 1) {
+
+            if (_modules[row][col - c] == null) {
+
+              var dark = false;
+
+              if (byteIndex < data.length) {
+                dark = ( ( (data[byteIndex] >>> bitIndex) & 1) == 1);
+              }
+
+              var mask = maskFunc(row, col - c);
+
+              if (mask) {
+                dark = !dark;
+              }
+
+              _modules[row][col - c] = dark;
+              bitIndex -= 1;
+
+              if (bitIndex == -1) {
+                byteIndex += 1;
+                bitIndex = 7;
+              }
+            }
+          }
+
+          row += inc;
+
+          if (row < 0 || _moduleCount <= row) {
+            row -= inc;
+            inc = -inc;
+            break;
+          }
+        }
+      }
+    };
+
+    var createBytes = function(buffer, rsBlocks) {
+
+      var offset = 0;
+
+      var maxDcCount = 0;
+      var maxEcCount = 0;
+
+      var dcdata = new Array(rsBlocks.length);
+      var ecdata = new Array(rsBlocks.length);
+
+      for (var r = 0; r < rsBlocks.length; r += 1) {
+
+        var dcCount = rsBlocks[r].dataCount;
+        var ecCount = rsBlocks[r].totalCount - dcCount;
+
+        maxDcCount = Math.max(maxDcCount, dcCount);
+        maxEcCount = Math.max(maxEcCount, ecCount);
+
+        dcdata[r] = new Array(dcCount);
+
+        for (var i = 0; i < dcdata[r].length; i += 1) {
+          dcdata[r][i] = 0xff & buffer.getBuffer()[i + offset];
+        }
+        offset += dcCount;
+
+        var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+        var rawPoly = qrPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+        var modPoly = rawPoly.mod(rsPoly);
+        ecdata[r] = new Array(rsPoly.getLength() - 1);
+        for (var i = 0; i < ecdata[r].length; i += 1) {
+          var modIndex = i + modPoly.getLength() - ecdata[r].length;
+          ecdata[r][i] = (modIndex >= 0)? modPoly.getAt(modIndex) : 0;
+        }
+      }
+
+      var totalCodeCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalCodeCount += rsBlocks[i].totalCount;
+      }
+
+      var data = new Array(totalCodeCount);
+      var index = 0;
+
+      for (var i = 0; i < maxDcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < dcdata[r].length) {
+            data[index] = dcdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      for (var i = 0; i < maxEcCount; i += 1) {
+        for (var r = 0; r < rsBlocks.length; r += 1) {
+          if (i < ecdata[r].length) {
+            data[index] = ecdata[r][i];
+            index += 1;
+          }
+        }
+      }
+
+      return data;
+    };
+
+    var createData = function(typeNumber, errorCorrectionLevel, dataList) {
+
+      var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectionLevel);
+
+      var buffer = qrBitBuffer();
+
+      for (var i = 0; i < dataList.length; i += 1) {
+        var data = dataList[i];
+        buffer.put(data.getMode(), 4);
+        buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+        data.write(buffer);
+      }
+
+      // calc num max data.
+      var totalDataCount = 0;
+      for (var i = 0; i < rsBlocks.length; i += 1) {
+        totalDataCount += rsBlocks[i].dataCount;
+      }
+
+      if (buffer.getLengthInBits() > totalDataCount * 8) {
+        throw 'code length overflow. ('
+          + buffer.getLengthInBits()
+          + '>'
+          + totalDataCount * 8
+          + ')';
+      }
+
+      // end code
+      if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+        buffer.put(0, 4);
+      }
+
+      // padding
+      while (buffer.getLengthInBits() % 8 != 0) {
+        buffer.putBit(false);
+      }
+
+      // padding
+      while (true) {
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD0, 8);
+
+        if (buffer.getLengthInBits() >= totalDataCount * 8) {
+          break;
+        }
+        buffer.put(PAD1, 8);
+      }
+
+      return createBytes(buffer, rsBlocks);
+    };
+
+    _this.addData = function(data, mode) {
+
+      mode = mode || 'Byte';
+
+      var newData = null;
+
+      switch(mode) {
+      case 'Numeric' :
+        newData = qrNumber(data);
+        break;
+      case 'Alphanumeric' :
+        newData = qrAlphaNum(data);
+        break;
+      case 'Byte' :
+        newData = qr8BitByte(data);
+        break;
+      case 'Kanji' :
+        newData = qrKanji(data);
+        break;
+      default :
+        throw 'mode:' + mode;
+      }
+
+      _dataList.push(newData);
+      _dataCache = null;
+    };
+
+    _this.isDark = function(row, col) {
+      if (row < 0 || _moduleCount <= row || col < 0 || _moduleCount <= col) {
+        throw row + ',' + col;
+      }
+      return _modules[row][col];
+    };
+
+    _this.getModuleCount = function() {
+      return _moduleCount;
+    };
+
+    _this.make = function() {
+      if (_typeNumber < 1) {
+        var typeNumber = 1;
+
+        for (; typeNumber < 40; typeNumber++) {
+          var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, _errorCorrectionLevel);
+          var buffer = qrBitBuffer();
+
+          for (var i = 0; i < _dataList.length; i++) {
+            var data = _dataList[i];
+            buffer.put(data.getMode(), 4);
+            buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber) );
+            data.write(buffer);
+          }
+
+          var totalDataCount = 0;
+          for (var i = 0; i < rsBlocks.length; i++) {
+            totalDataCount += rsBlocks[i].dataCount;
+          }
+
+          if (buffer.getLengthInBits() <= totalDataCount * 8) {
+            break;
+          }
+        }
+
+        _typeNumber = typeNumber;
+      }
+
+      makeImpl(false, getBestMaskPattern() );
+    };
+
+    _this.createTableTag = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var qrHtml = '';
+
+      qrHtml += '<table style="';
+      qrHtml += ' border-width: 0px; border-style: none;';
+      qrHtml += ' border-collapse: collapse;';
+      qrHtml += ' padding: 0px; margin: ' + margin + 'px;';
+      qrHtml += '">';
+      qrHtml += '<tbody>';
+
+      for (var r = 0; r < _this.getModuleCount(); r += 1) {
+
+        qrHtml += '<tr>';
+
+        for (var c = 0; c < _this.getModuleCount(); c += 1) {
+          qrHtml += '<td style="';
+          qrHtml += ' border-width: 0px; border-style: none;';
+          qrHtml += ' border-collapse: collapse;';
+          qrHtml += ' padding: 0px; margin: 0px;';
+          qrHtml += ' width: ' + cellSize + 'px;';
+          qrHtml += ' height: ' + cellSize + 'px;';
+          qrHtml += ' background-color: ';
+          qrHtml += _this.isDark(r, c)? '#000000' : '#ffffff';
+          qrHtml += ';';
+          qrHtml += '"/>';
+        }
+
+        qrHtml += '</tr>';
+      }
+
+      qrHtml += '</tbody>';
+      qrHtml += '</table>';
+
+      return qrHtml;
+    };
+
+    _this.createSvgTag = function(cellSize, margin, alt, title) {
+
+      var opts = {};
+      if (typeof arguments[0] == 'object') {
+        // Called by options.
+        opts = arguments[0];
+        // overwrite cellSize and margin.
+        cellSize = opts.cellSize;
+        margin = opts.margin;
+        alt = opts.alt;
+        title = opts.title;
+      }
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      // Compose alt property surrogate
+      alt = (typeof alt === 'string') ? {text: alt} : alt || {};
+      alt.text = alt.text || null;
+      alt.id = (alt.text) ? alt.id || 'qrcode-description' : null;
+
+      // Compose title property surrogate
+      title = (typeof title === 'string') ? {text: title} : title || {};
+      title.text = title.text || null;
+      title.id = (title.text) ? title.id || 'qrcode-title' : null;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var c, mc, r, mr, qrSvg='', rect;
+
+      rect = 'l' + cellSize + ',0 0,' + cellSize +
+        ' -' + cellSize + ',0 0,-' + cellSize + 'z ';
+
+      qrSvg += '<svg version="1.1" xmlns="http://www.w3.org/2000/svg"';
+      qrSvg += !opts.scalable ? ' width="' + size + 'px" height="' + size + 'px"' : '';
+      qrSvg += ' viewBox="0 0 ' + size + ' ' + size + '" ';
+      qrSvg += ' preserveAspectRatio="xMinYMin meet"';
+      qrSvg += (title.text || alt.text) ? ' role="img" aria-labelledby="' +
+          escapeXml([title.id, alt.id].join(' ').trim() ) + '"' : '';
+      qrSvg += '>';
+      qrSvg += (title.text) ? '<title id="' + escapeXml(title.id) + '">' +
+          escapeXml(title.text) + '</title>' : '';
+      qrSvg += (alt.text) ? '<description id="' + escapeXml(alt.id) + '">' +
+          escapeXml(alt.text) + '</description>' : '';
+      qrSvg += '<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>';
+      qrSvg += '<path d="';
+
+      for (r = 0; r < _this.getModuleCount(); r += 1) {
+        mr = r * cellSize + margin;
+        for (c = 0; c < _this.getModuleCount(); c += 1) {
+          if (_this.isDark(r, c) ) {
+            mc = c*cellSize+margin;
+            qrSvg += 'M' + mc + ',' + mr + rect;
+          }
+        }
+      }
+
+      qrSvg += '" stroke="transparent" fill="black"/>';
+      qrSvg += '</svg>';
+
+      return qrSvg;
+    };
+
+    _this.createDataURL = function(cellSize, margin) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      return createDataURL(size, size, function(x, y) {
+        if (min <= x && x < max && min <= y && y < max) {
+          var c = Math.floor( (x - min) / cellSize);
+          var r = Math.floor( (y - min) / cellSize);
+          return _this.isDark(r, c)? 0 : 1;
+        } else {
+          return 1;
+        }
+      } );
+    };
+
+    _this.createImgTag = function(cellSize, margin, alt) {
+
+      cellSize = cellSize || 2;
+      margin = (typeof margin == 'undefined')? cellSize * 4 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+
+      var img = '';
+      img += '<img';
+      img += '\u0020src="';
+      img += _this.createDataURL(cellSize, margin);
+      img += '"';
+      img += '\u0020width="';
+      img += size;
+      img += '"';
+      img += '\u0020height="';
+      img += size;
+      img += '"';
+      if (alt) {
+        img += '\u0020alt="';
+        img += escapeXml(alt);
+        img += '"';
+      }
+      img += '/>';
+
+      return img;
+    };
+
+    var escapeXml = function(s) {
+      var escaped = '';
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charAt(i);
+        switch(c) {
+        case '<': escaped += '&lt;'; break;
+        case '>': escaped += '&gt;'; break;
+        case '&': escaped += '&amp;'; break;
+        case '"': escaped += '&quot;'; break;
+        default : escaped += c; break;
+        }
+      }
+      return escaped;
+    };
+
+    var _createHalfASCII = function(margin) {
+      var cellSize = 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r1, r2, p;
+
+      var blocks = {
+        '██': '█',
+        '█ ': '▀',
+        ' █': '▄',
+        '  ': ' '
+      };
+
+      var blocksLastLineNoMargin = {
+        '██': '▀',
+        '█ ': '▀',
+        ' █': ' ',
+        '  ': ' '
+      };
+
+      var ascii = '';
+      for (y = 0; y < size; y += 2) {
+        r1 = Math.floor((y - min) / cellSize);
+        r2 = Math.floor((y + 1 - min) / cellSize);
+        for (x = 0; x < size; x += 1) {
+          p = '█';
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r1, Math.floor((x - min) / cellSize))) {
+            p = ' ';
+          }
+
+          if (min <= x && x < max && min <= y+1 && y+1 < max && _this.isDark(r2, Math.floor((x - min) / cellSize))) {
+            p += ' ';
+          }
+          else {
+            p += '█';
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          ascii += (margin < 1 && y+1 >= max) ? blocksLastLineNoMargin[p] : blocks[p];
+        }
+
+        ascii += '\n';
+      }
+
+      if (size % 2 && margin > 0) {
+        return ascii.substring(0, ascii.length - size - 1) + Array(size+1).join('▀');
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.createASCII = function(cellSize, margin) {
+      cellSize = cellSize || 1;
+
+      if (cellSize < 2) {
+        return _createHalfASCII(margin);
+      }
+
+      cellSize -= 1;
+      margin = (typeof margin == 'undefined')? cellSize * 2 : margin;
+
+      var size = _this.getModuleCount() * cellSize + margin * 2;
+      var min = margin;
+      var max = size - margin;
+
+      var y, x, r, p;
+
+      var white = Array(cellSize+1).join('██');
+      var black = Array(cellSize+1).join('  ');
+
+      var ascii = '';
+      var line = '';
+      for (y = 0; y < size; y += 1) {
+        r = Math.floor( (y - min) / cellSize);
+        line = '';
+        for (x = 0; x < size; x += 1) {
+          p = 1;
+
+          if (min <= x && x < max && min <= y && y < max && _this.isDark(r, Math.floor((x - min) / cellSize))) {
+            p = 0;
+          }
+
+          // Output 2 characters per pixel, to create full square. 1 character per pixels gives only half width of square.
+          line += p ? white : black;
+        }
+
+        for (r = 0; r < cellSize; r += 1) {
+          ascii += line + '\n';
+        }
+      }
+
+      return ascii.substring(0, ascii.length-1);
+    };
+
+    _this.renderTo2dContext = function(context, cellSize) {
+      cellSize = cellSize || 2;
+      var length = _this.getModuleCount();
+      for (var row = 0; row < length; row++) {
+        for (var col = 0; col < length; col++) {
+          context.fillStyle = _this.isDark(row, col) ? 'black' : 'white';
+          context.fillRect(col * cellSize, row * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrcode.stringToBytes
+  //---------------------------------------------------------------------
+
+  qrcode.stringToBytesFuncs = {
+    'default' : function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        bytes.push(c & 0xff);
+      }
+      return bytes;
+    }
+  };
+
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['default'];
+
+  //---------------------------------------------------------------------
+  // qrcode.createStringToBytes
+  //---------------------------------------------------------------------
+
+  /**
+   * @param unicodeData base64 string of byte array.
+   * [16bit Unicode],[16bit Bytes], ...
+   * @param numChars
+   */
+  qrcode.createStringToBytes = function(unicodeData, numChars) {
+
+    // create conversion map.
+
+    var unicodeMap = function() {
+
+      var bin = base64DecodeInputStream(unicodeData);
+      var read = function() {
+        var b = bin.read();
+        if (b == -1) throw 'eof';
+        return b;
+      };
+
+      var count = 0;
+      var unicodeMap = {};
+      while (true) {
+        var b0 = bin.read();
+        if (b0 == -1) break;
+        var b1 = read();
+        var b2 = read();
+        var b3 = read();
+        var k = String.fromCharCode( (b0 << 8) | b1);
+        var v = (b2 << 8) | b3;
+        unicodeMap[k] = v;
+        count += 1;
+      }
+      if (count != numChars) {
+        throw count + ' != ' + numChars;
+      }
+
+      return unicodeMap;
+    }();
+
+    var unknownChar = '?'.charCodeAt(0);
+
+    return function(s) {
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 1) {
+        var c = s.charCodeAt(i);
+        if (c < 128) {
+          bytes.push(c);
+        } else {
+          var b = unicodeMap[s.charAt(i)];
+          if (typeof b == 'number') {
+            if ( (b & 0xff) == b) {
+              // 1byte
+              bytes.push(b);
+            } else {
+              // 2bytes
+              bytes.push(b >>> 8);
+              bytes.push(b & 0xff);
+            }
+          } else {
+            bytes.push(unknownChar);
+          }
+        }
+      }
+      return bytes;
+    };
+  };
+
+  //---------------------------------------------------------------------
+  // QRMode
+  //---------------------------------------------------------------------
+
+  var QRMode = {
+    MODE_NUMBER :    1 << 0,
+    MODE_ALPHA_NUM : 1 << 1,
+    MODE_8BIT_BYTE : 1 << 2,
+    MODE_KANJI :     1 << 3
+  };
+
+  //---------------------------------------------------------------------
+  // QRErrorCorrectionLevel
+  //---------------------------------------------------------------------
+
+  var QRErrorCorrectionLevel = {
+    L : 1,
+    M : 0,
+    Q : 3,
+    H : 2
+  };
+
+  //---------------------------------------------------------------------
+  // QRMaskPattern
+  //---------------------------------------------------------------------
+
+  var QRMaskPattern = {
+    PATTERN000 : 0,
+    PATTERN001 : 1,
+    PATTERN010 : 2,
+    PATTERN011 : 3,
+    PATTERN100 : 4,
+    PATTERN101 : 5,
+    PATTERN110 : 6,
+    PATTERN111 : 7
+  };
+
+  //---------------------------------------------------------------------
+  // QRUtil
+  //---------------------------------------------------------------------
+
+  var QRUtil = function() {
+
+    var PATTERN_POSITION_TABLE = [
+      [],
+      [6, 18],
+      [6, 22],
+      [6, 26],
+      [6, 30],
+      [6, 34],
+      [6, 22, 38],
+      [6, 24, 42],
+      [6, 26, 46],
+      [6, 28, 50],
+      [6, 30, 54],
+      [6, 32, 58],
+      [6, 34, 62],
+      [6, 26, 46, 66],
+      [6, 26, 48, 70],
+      [6, 26, 50, 74],
+      [6, 30, 54, 78],
+      [6, 30, 56, 82],
+      [6, 30, 58, 86],
+      [6, 34, 62, 90],
+      [6, 28, 50, 72, 94],
+      [6, 26, 50, 74, 98],
+      [6, 30, 54, 78, 102],
+      [6, 28, 54, 80, 106],
+      [6, 32, 58, 84, 110],
+      [6, 30, 58, 86, 114],
+      [6, 34, 62, 90, 118],
+      [6, 26, 50, 74, 98, 122],
+      [6, 30, 54, 78, 102, 126],
+      [6, 26, 52, 78, 104, 130],
+      [6, 30, 56, 82, 108, 134],
+      [6, 34, 60, 86, 112, 138],
+      [6, 30, 58, 86, 114, 142],
+      [6, 34, 62, 90, 118, 146],
+      [6, 30, 54, 78, 102, 126, 150],
+      [6, 24, 50, 76, 102, 128, 154],
+      [6, 28, 54, 80, 106, 132, 158],
+      [6, 32, 58, 84, 110, 136, 162],
+      [6, 26, 54, 82, 110, 138, 166],
+      [6, 30, 58, 86, 114, 142, 170]
+    ];
+    var G15 = (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0);
+    var G18 = (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0);
+    var G15_MASK = (1 << 14) | (1 << 12) | (1 << 10) | (1 << 4) | (1 << 1);
+
+    var _this = {};
+
+    var getBCHDigit = function(data) {
+      var digit = 0;
+      while (data != 0) {
+        digit += 1;
+        data >>>= 1;
+      }
+      return digit;
+    };
+
+    _this.getBCHTypeInfo = function(data) {
+      var d = data << 10;
+      while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
+        d ^= (G15 << (getBCHDigit(d) - getBCHDigit(G15) ) );
+      }
+      return ( (data << 10) | d) ^ G15_MASK;
+    };
+
+    _this.getBCHTypeNumber = function(data) {
+      var d = data << 12;
+      while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
+        d ^= (G18 << (getBCHDigit(d) - getBCHDigit(G18) ) );
+      }
+      return (data << 12) | d;
+    };
+
+    _this.getPatternPosition = function(typeNumber) {
+      return PATTERN_POSITION_TABLE[typeNumber - 1];
+    };
+
+    _this.getMaskFunction = function(maskPattern) {
+
+      switch (maskPattern) {
+
+      case QRMaskPattern.PATTERN000 :
+        return function(i, j) { return (i + j) % 2 == 0; };
+      case QRMaskPattern.PATTERN001 :
+        return function(i, j) { return i % 2 == 0; };
+      case QRMaskPattern.PATTERN010 :
+        return function(i, j) { return j % 3 == 0; };
+      case QRMaskPattern.PATTERN011 :
+        return function(i, j) { return (i + j) % 3 == 0; };
+      case QRMaskPattern.PATTERN100 :
+        return function(i, j) { return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 == 0; };
+      case QRMaskPattern.PATTERN101 :
+        return function(i, j) { return (i * j) % 2 + (i * j) % 3 == 0; };
+      case QRMaskPattern.PATTERN110 :
+        return function(i, j) { return ( (i * j) % 2 + (i * j) % 3) % 2 == 0; };
+      case QRMaskPattern.PATTERN111 :
+        return function(i, j) { return ( (i * j) % 3 + (i + j) % 2) % 2 == 0; };
+
+      default :
+        throw 'bad maskPattern:' + maskPattern;
+      }
+    };
+
+    _this.getErrorCorrectPolynomial = function(errorCorrectLength) {
+      var a = qrPolynomial([1], 0);
+      for (var i = 0; i < errorCorrectLength; i += 1) {
+        a = a.multiply(qrPolynomial([1, QRMath.gexp(i)], 0) );
+      }
+      return a;
+    };
+
+    _this.getLengthInBits = function(mode, type) {
+
+      if (1 <= type && type < 10) {
+
+        // 1 - 9
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 10;
+        case QRMode.MODE_ALPHA_NUM : return 9;
+        case QRMode.MODE_8BIT_BYTE : return 8;
+        case QRMode.MODE_KANJI     : return 8;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 27) {
+
+        // 10 - 26
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 12;
+        case QRMode.MODE_ALPHA_NUM : return 11;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 10;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else if (type < 41) {
+
+        // 27 - 40
+
+        switch(mode) {
+        case QRMode.MODE_NUMBER    : return 14;
+        case QRMode.MODE_ALPHA_NUM : return 13;
+        case QRMode.MODE_8BIT_BYTE : return 16;
+        case QRMode.MODE_KANJI     : return 12;
+        default :
+          throw 'mode:' + mode;
+        }
+
+      } else {
+        throw 'type:' + type;
+      }
+    };
+
+    _this.getLostPoint = function(qrcode) {
+
+      var moduleCount = qrcode.getModuleCount();
+
+      var lostPoint = 0;
+
+      // LEVEL1
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount; col += 1) {
+
+          var sameCount = 0;
+          var dark = qrcode.isDark(row, col);
+
+          for (var r = -1; r <= 1; r += 1) {
+
+            if (row + r < 0 || moduleCount <= row + r) {
+              continue;
+            }
+
+            for (var c = -1; c <= 1; c += 1) {
+
+              if (col + c < 0 || moduleCount <= col + c) {
+                continue;
+              }
+
+              if (r == 0 && c == 0) {
+                continue;
+              }
+
+              if (dark == qrcode.isDark(row + r, col + c) ) {
+                sameCount += 1;
+              }
+            }
+          }
+
+          if (sameCount > 5) {
+            lostPoint += (3 + sameCount - 5);
+          }
+        }
+      };
+
+      // LEVEL2
+
+      for (var row = 0; row < moduleCount - 1; row += 1) {
+        for (var col = 0; col < moduleCount - 1; col += 1) {
+          var count = 0;
+          if (qrcode.isDark(row, col) ) count += 1;
+          if (qrcode.isDark(row + 1, col) ) count += 1;
+          if (qrcode.isDark(row, col + 1) ) count += 1;
+          if (qrcode.isDark(row + 1, col + 1) ) count += 1;
+          if (count == 0 || count == 4) {
+            lostPoint += 3;
+          }
+        }
+      }
+
+      // LEVEL3
+
+      for (var row = 0; row < moduleCount; row += 1) {
+        for (var col = 0; col < moduleCount - 6; col += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row, col + 1)
+              &&  qrcode.isDark(row, col + 2)
+              &&  qrcode.isDark(row, col + 3)
+              &&  qrcode.isDark(row, col + 4)
+              && !qrcode.isDark(row, col + 5)
+              &&  qrcode.isDark(row, col + 6) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount - 6; row += 1) {
+          if (qrcode.isDark(row, col)
+              && !qrcode.isDark(row + 1, col)
+              &&  qrcode.isDark(row + 2, col)
+              &&  qrcode.isDark(row + 3, col)
+              &&  qrcode.isDark(row + 4, col)
+              && !qrcode.isDark(row + 5, col)
+              &&  qrcode.isDark(row + 6, col) ) {
+            lostPoint += 40;
+          }
+        }
+      }
+
+      // LEVEL4
+
+      var darkCount = 0;
+
+      for (var col = 0; col < moduleCount; col += 1) {
+        for (var row = 0; row < moduleCount; row += 1) {
+          if (qrcode.isDark(row, col) ) {
+            darkCount += 1;
+          }
+        }
+      }
+
+      var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+      lostPoint += ratio * 10;
+
+      return lostPoint;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // QRMath
+  //---------------------------------------------------------------------
+
+  var QRMath = function() {
+
+    var EXP_TABLE = new Array(256);
+    var LOG_TABLE = new Array(256);
+
+    // initialize tables
+    for (var i = 0; i < 8; i += 1) {
+      EXP_TABLE[i] = 1 << i;
+    }
+    for (var i = 8; i < 256; i += 1) {
+      EXP_TABLE[i] = EXP_TABLE[i - 4]
+        ^ EXP_TABLE[i - 5]
+        ^ EXP_TABLE[i - 6]
+        ^ EXP_TABLE[i - 8];
+    }
+    for (var i = 0; i < 255; i += 1) {
+      LOG_TABLE[EXP_TABLE[i] ] = i;
+    }
+
+    var _this = {};
+
+    _this.glog = function(n) {
+
+      if (n < 1) {
+        throw 'glog(' + n + ')';
+      }
+
+      return LOG_TABLE[n];
+    };
+
+    _this.gexp = function(n) {
+
+      while (n < 0) {
+        n += 255;
+      }
+
+      while (n >= 256) {
+        n -= 255;
+      }
+
+      return EXP_TABLE[n];
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrPolynomial
+  //---------------------------------------------------------------------
+
+  function qrPolynomial(num, shift) {
+
+    if (typeof num.length == 'undefined') {
+      throw num.length + '/' + shift;
+    }
+
+    var _num = function() {
+      var offset = 0;
+      while (offset < num.length && num[offset] == 0) {
+        offset += 1;
+      }
+      var _num = new Array(num.length - offset + shift);
+      for (var i = 0; i < num.length - offset; i += 1) {
+        _num[i] = num[i + offset];
+      }
+      return _num;
+    }();
+
+    var _this = {};
+
+    _this.getAt = function(index) {
+      return _num[index];
+    };
+
+    _this.getLength = function() {
+      return _num.length;
+    };
+
+    _this.multiply = function(e) {
+
+      var num = new Array(_this.getLength() + e.getLength() - 1);
+
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        for (var j = 0; j < e.getLength(); j += 1) {
+          num[i + j] ^= QRMath.gexp(QRMath.glog(_this.getAt(i) ) + QRMath.glog(e.getAt(j) ) );
+        }
+      }
+
+      return qrPolynomial(num, 0);
+    };
+
+    _this.mod = function(e) {
+
+      if (_this.getLength() - e.getLength() < 0) {
+        return _this;
+      }
+
+      var ratio = QRMath.glog(_this.getAt(0) ) - QRMath.glog(e.getAt(0) );
+
+      var num = new Array(_this.getLength() );
+      for (var i = 0; i < _this.getLength(); i += 1) {
+        num[i] = _this.getAt(i);
+      }
+
+      for (var i = 0; i < e.getLength(); i += 1) {
+        num[i] ^= QRMath.gexp(QRMath.glog(e.getAt(i) ) + ratio);
+      }
+
+      // recursive call
+      return qrPolynomial(num, 0).mod(e);
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // QRRSBlock
+  //---------------------------------------------------------------------
+
+  var QRRSBlock = function() {
+
+    var RS_BLOCK_TABLE = [
+
+      // L
+      // M
+      // Q
+      // H
+
+      // 1
+      [1, 26, 19],
+      [1, 26, 16],
+      [1, 26, 13],
+      [1, 26, 9],
+
+      // 2
+      [1, 44, 34],
+      [1, 44, 28],
+      [1, 44, 22],
+      [1, 44, 16],
+
+      // 3
+      [1, 70, 55],
+      [1, 70, 44],
+      [2, 35, 17],
+      [2, 35, 13],
+
+      // 4
+      [1, 100, 80],
+      [2, 50, 32],
+      [2, 50, 24],
+      [4, 25, 9],
+
+      // 5
+      [1, 134, 108],
+      [2, 67, 43],
+      [2, 33, 15, 2, 34, 16],
+      [2, 33, 11, 2, 34, 12],
+
+      // 6
+      [2, 86, 68],
+      [4, 43, 27],
+      [4, 43, 19],
+      [4, 43, 15],
+
+      // 7
+      [2, 98, 78],
+      [4, 49, 31],
+      [2, 32, 14, 4, 33, 15],
+      [4, 39, 13, 1, 40, 14],
+
+      // 8
+      [2, 121, 97],
+      [2, 60, 38, 2, 61, 39],
+      [4, 40, 18, 2, 41, 19],
+      [4, 40, 14, 2, 41, 15],
+
+      // 9
+      [2, 146, 116],
+      [3, 58, 36, 2, 59, 37],
+      [4, 36, 16, 4, 37, 17],
+      [4, 36, 12, 4, 37, 13],
+
+      // 10
+      [2, 86, 68, 2, 87, 69],
+      [4, 69, 43, 1, 70, 44],
+      [6, 43, 19, 2, 44, 20],
+      [6, 43, 15, 2, 44, 16],
+
+      // 11
+      [4, 101, 81],
+      [1, 80, 50, 4, 81, 51],
+      [4, 50, 22, 4, 51, 23],
+      [3, 36, 12, 8, 37, 13],
+
+      // 12
+      [2, 116, 92, 2, 117, 93],
+      [6, 58, 36, 2, 59, 37],
+      [4, 46, 20, 6, 47, 21],
+      [7, 42, 14, 4, 43, 15],
+
+      // 13
+      [4, 133, 107],
+      [8, 59, 37, 1, 60, 38],
+      [8, 44, 20, 4, 45, 21],
+      [12, 33, 11, 4, 34, 12],
+
+      // 14
+      [3, 145, 115, 1, 146, 116],
+      [4, 64, 40, 5, 65, 41],
+      [11, 36, 16, 5, 37, 17],
+      [11, 36, 12, 5, 37, 13],
+
+      // 15
+      [5, 109, 87, 1, 110, 88],
+      [5, 65, 41, 5, 66, 42],
+      [5, 54, 24, 7, 55, 25],
+      [11, 36, 12, 7, 37, 13],
+
+      // 16
+      [5, 122, 98, 1, 123, 99],
+      [7, 73, 45, 3, 74, 46],
+      [15, 43, 19, 2, 44, 20],
+      [3, 45, 15, 13, 46, 16],
+
+      // 17
+      [1, 135, 107, 5, 136, 108],
+      [10, 74, 46, 1, 75, 47],
+      [1, 50, 22, 15, 51, 23],
+      [2, 42, 14, 17, 43, 15],
+
+      // 18
+      [5, 150, 120, 1, 151, 121],
+      [9, 69, 43, 4, 70, 44],
+      [17, 50, 22, 1, 51, 23],
+      [2, 42, 14, 19, 43, 15],
+
+      // 19
+      [3, 141, 113, 4, 142, 114],
+      [3, 70, 44, 11, 71, 45],
+      [17, 47, 21, 4, 48, 22],
+      [9, 39, 13, 16, 40, 14],
+
+      // 20
+      [3, 135, 107, 5, 136, 108],
+      [3, 67, 41, 13, 68, 42],
+      [15, 54, 24, 5, 55, 25],
+      [15, 43, 15, 10, 44, 16],
+
+      // 21
+      [4, 144, 116, 4, 145, 117],
+      [17, 68, 42],
+      [17, 50, 22, 6, 51, 23],
+      [19, 46, 16, 6, 47, 17],
+
+      // 22
+      [2, 139, 111, 7, 140, 112],
+      [17, 74, 46],
+      [7, 54, 24, 16, 55, 25],
+      [34, 37, 13],
+
+      // 23
+      [4, 151, 121, 5, 152, 122],
+      [4, 75, 47, 14, 76, 48],
+      [11, 54, 24, 14, 55, 25],
+      [16, 45, 15, 14, 46, 16],
+
+      // 24
+      [6, 147, 117, 4, 148, 118],
+      [6, 73, 45, 14, 74, 46],
+      [11, 54, 24, 16, 55, 25],
+      [30, 46, 16, 2, 47, 17],
+
+      // 25
+      [8, 132, 106, 4, 133, 107],
+      [8, 75, 47, 13, 76, 48],
+      [7, 54, 24, 22, 55, 25],
+      [22, 45, 15, 13, 46, 16],
+
+      // 26
+      [10, 142, 114, 2, 143, 115],
+      [19, 74, 46, 4, 75, 47],
+      [28, 50, 22, 6, 51, 23],
+      [33, 46, 16, 4, 47, 17],
+
+      // 27
+      [8, 152, 122, 4, 153, 123],
+      [22, 73, 45, 3, 74, 46],
+      [8, 53, 23, 26, 54, 24],
+      [12, 45, 15, 28, 46, 16],
+
+      // 28
+      [3, 147, 117, 10, 148, 118],
+      [3, 73, 45, 23, 74, 46],
+      [4, 54, 24, 31, 55, 25],
+      [11, 45, 15, 31, 46, 16],
+
+      // 29
+      [7, 146, 116, 7, 147, 117],
+      [21, 73, 45, 7, 74, 46],
+      [1, 53, 23, 37, 54, 24],
+      [19, 45, 15, 26, 46, 16],
+
+      // 30
+      [5, 145, 115, 10, 146, 116],
+      [19, 75, 47, 10, 76, 48],
+      [15, 54, 24, 25, 55, 25],
+      [23, 45, 15, 25, 46, 16],
+
+      // 31
+      [13, 145, 115, 3, 146, 116],
+      [2, 74, 46, 29, 75, 47],
+      [42, 54, 24, 1, 55, 25],
+      [23, 45, 15, 28, 46, 16],
+
+      // 32
+      [17, 145, 115],
+      [10, 74, 46, 23, 75, 47],
+      [10, 54, 24, 35, 55, 25],
+      [19, 45, 15, 35, 46, 16],
+
+      // 33
+      [17, 145, 115, 1, 146, 116],
+      [14, 74, 46, 21, 75, 47],
+      [29, 54, 24, 19, 55, 25],
+      [11, 45, 15, 46, 46, 16],
+
+      // 34
+      [13, 145, 115, 6, 146, 116],
+      [14, 74, 46, 23, 75, 47],
+      [44, 54, 24, 7, 55, 25],
+      [59, 46, 16, 1, 47, 17],
+
+      // 35
+      [12, 151, 121, 7, 152, 122],
+      [12, 75, 47, 26, 76, 48],
+      [39, 54, 24, 14, 55, 25],
+      [22, 45, 15, 41, 46, 16],
+
+      // 36
+      [6, 151, 121, 14, 152, 122],
+      [6, 75, 47, 34, 76, 48],
+      [46, 54, 24, 10, 55, 25],
+      [2, 45, 15, 64, 46, 16],
+
+      // 37
+      [17, 152, 122, 4, 153, 123],
+      [29, 74, 46, 14, 75, 47],
+      [49, 54, 24, 10, 55, 25],
+      [24, 45, 15, 46, 46, 16],
+
+      // 38
+      [4, 152, 122, 18, 153, 123],
+      [13, 74, 46, 32, 75, 47],
+      [48, 54, 24, 14, 55, 25],
+      [42, 45, 15, 32, 46, 16],
+
+      // 39
+      [20, 147, 117, 4, 148, 118],
+      [40, 75, 47, 7, 76, 48],
+      [43, 54, 24, 22, 55, 25],
+      [10, 45, 15, 67, 46, 16],
+
+      // 40
+      [19, 148, 118, 6, 149, 119],
+      [18, 75, 47, 31, 76, 48],
+      [34, 54, 24, 34, 55, 25],
+      [20, 45, 15, 61, 46, 16]
+    ];
+
+    var qrRSBlock = function(totalCount, dataCount) {
+      var _this = {};
+      _this.totalCount = totalCount;
+      _this.dataCount = dataCount;
+      return _this;
+    };
+
+    var _this = {};
+
+    var getRsBlockTable = function(typeNumber, errorCorrectionLevel) {
+
+      switch(errorCorrectionLevel) {
+      case QRErrorCorrectionLevel.L :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+      case QRErrorCorrectionLevel.M :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+      case QRErrorCorrectionLevel.Q :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+      case QRErrorCorrectionLevel.H :
+        return RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+      default :
+        return undefined;
+      }
+    };
+
+    _this.getRSBlocks = function(typeNumber, errorCorrectionLevel) {
+
+      var rsBlock = getRsBlockTable(typeNumber, errorCorrectionLevel);
+
+      if (typeof rsBlock == 'undefined') {
+        throw 'bad rs block @ typeNumber:' + typeNumber +
+            '/errorCorrectionLevel:' + errorCorrectionLevel;
+      }
+
+      var length = rsBlock.length / 3;
+
+      var list = [];
+
+      for (var i = 0; i < length; i += 1) {
+
+        var count = rsBlock[i * 3 + 0];
+        var totalCount = rsBlock[i * 3 + 1];
+        var dataCount = rsBlock[i * 3 + 2];
+
+        for (var j = 0; j < count; j += 1) {
+          list.push(qrRSBlock(totalCount, dataCount) );
+        }
+      }
+
+      return list;
+    };
+
+    return _this;
+  }();
+
+  //---------------------------------------------------------------------
+  // qrBitBuffer
+  //---------------------------------------------------------------------
+
+  var qrBitBuffer = function() {
+
+    var _buffer = [];
+    var _length = 0;
+
+    var _this = {};
+
+    _this.getBuffer = function() {
+      return _buffer;
+    };
+
+    _this.getAt = function(index) {
+      var bufIndex = Math.floor(index / 8);
+      return ( (_buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+    };
+
+    _this.put = function(num, length) {
+      for (var i = 0; i < length; i += 1) {
+        _this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+      }
+    };
+
+    _this.getLengthInBits = function() {
+      return _length;
+    };
+
+    _this.putBit = function(bit) {
+
+      var bufIndex = Math.floor(_length / 8);
+      if (_buffer.length <= bufIndex) {
+        _buffer.push(0);
+      }
+
+      if (bit) {
+        _buffer[bufIndex] |= (0x80 >>> (_length % 8) );
+      }
+
+      _length += 1;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrNumber
+  //---------------------------------------------------------------------
+
+  var qrNumber = function(data) {
+
+    var _mode = QRMode.MODE_NUMBER;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _data;
+
+      var i = 0;
+
+      while (i + 2 < data.length) {
+        buffer.put(strToNum(data.substring(i, i + 3) ), 10);
+        i += 3;
+      }
+
+      if (i < data.length) {
+        if (data.length - i == 1) {
+          buffer.put(strToNum(data.substring(i, i + 1) ), 4);
+        } else if (data.length - i == 2) {
+          buffer.put(strToNum(data.substring(i, i + 2) ), 7);
+        }
+      }
+    };
+
+    var strToNum = function(s) {
+      var num = 0;
+      for (var i = 0; i < s.length; i += 1) {
+        num = num * 10 + chatToNum(s.charAt(i) );
+      }
+      return num;
+    };
+
+    var chatToNum = function(c) {
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      }
+      throw 'illegal char :' + c;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrAlphaNum
+  //---------------------------------------------------------------------
+
+  var qrAlphaNum = function(data) {
+
+    var _mode = QRMode.MODE_ALPHA_NUM;
+    var _data = data;
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _data.length;
+    };
+
+    _this.write = function(buffer) {
+
+      var s = _data;
+
+      var i = 0;
+
+      while (i + 1 < s.length) {
+        buffer.put(
+          getCode(s.charAt(i) ) * 45 +
+          getCode(s.charAt(i + 1) ), 11);
+        i += 2;
+      }
+
+      if (i < s.length) {
+        buffer.put(getCode(s.charAt(i) ), 6);
+      }
+    };
+
+    var getCode = function(c) {
+
+      if ('0' <= c && c <= '9') {
+        return c.charCodeAt(0) - '0'.charCodeAt(0);
+      } else if ('A' <= c && c <= 'Z') {
+        return c.charCodeAt(0) - 'A'.charCodeAt(0) + 10;
+      } else {
+        switch (c) {
+        case ' ' : return 36;
+        case '$' : return 37;
+        case '%' : return 38;
+        case '*' : return 39;
+        case '+' : return 40;
+        case '-' : return 41;
+        case '.' : return 42;
+        case '/' : return 43;
+        case ':' : return 44;
+        default :
+          throw 'illegal char :' + c;
+        }
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qr8BitByte
+  //---------------------------------------------------------------------
+
+  var qr8BitByte = function(data) {
+
+    var _mode = QRMode.MODE_8BIT_BYTE;
+    var _data = data;
+    var _bytes = qrcode.stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return _bytes.length;
+    };
+
+    _this.write = function(buffer) {
+      for (var i = 0; i < _bytes.length; i += 1) {
+        buffer.put(_bytes[i], 8);
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // qrKanji
+  //---------------------------------------------------------------------
+
+  var qrKanji = function(data) {
+
+    var _mode = QRMode.MODE_KANJI;
+    var _data = data;
+
+    var stringToBytes = qrcode.stringToBytesFuncs['SJIS'];
+    if (!stringToBytes) {
+      throw 'sjis not supported.';
+    }
+    !function(c, code) {
+      // self test for sjis support.
+      var test = stringToBytes(c);
+      if (test.length != 2 || ( (test[0] << 8) | test[1]) != code) {
+        throw 'sjis not supported.';
+      }
+    }('\u53cb', 0x9746);
+
+    var _bytes = stringToBytes(data);
+
+    var _this = {};
+
+    _this.getMode = function() {
+      return _mode;
+    };
+
+    _this.getLength = function(buffer) {
+      return ~~(_bytes.length / 2);
+    };
+
+    _this.write = function(buffer) {
+
+      var data = _bytes;
+
+      var i = 0;
+
+      while (i + 1 < data.length) {
+
+        var c = ( (0xff & data[i]) << 8) | (0xff & data[i + 1]);
+
+        if (0x8140 <= c && c <= 0x9FFC) {
+          c -= 0x8140;
+        } else if (0xE040 <= c && c <= 0xEBBF) {
+          c -= 0xC140;
+        } else {
+          throw 'illegal char at ' + (i + 1) + '/' + c;
+        }
+
+        c = ( (c >>> 8) & 0xff) * 0xC0 + (c & 0xff);
+
+        buffer.put(c, 13);
+
+        i += 2;
+      }
+
+      if (i < data.length) {
+        throw 'illegal char at ' + (i + 1);
+      }
+    };
+
+    return _this;
+  };
+
+  //=====================================================================
+  // GIF Support etc.
+  //
+
+  //---------------------------------------------------------------------
+  // byteArrayOutputStream
+  //---------------------------------------------------------------------
+
+  var byteArrayOutputStream = function() {
+
+    var _bytes = [];
+
+    var _this = {};
+
+    _this.writeByte = function(b) {
+      _bytes.push(b & 0xff);
+    };
+
+    _this.writeShort = function(i) {
+      _this.writeByte(i);
+      _this.writeByte(i >>> 8);
+    };
+
+    _this.writeBytes = function(b, off, len) {
+      off = off || 0;
+      len = len || b.length;
+      for (var i = 0; i < len; i += 1) {
+        _this.writeByte(b[i + off]);
+      }
+    };
+
+    _this.writeString = function(s) {
+      for (var i = 0; i < s.length; i += 1) {
+        _this.writeByte(s.charCodeAt(i) );
+      }
+    };
+
+    _this.toByteArray = function() {
+      return _bytes;
+    };
+
+    _this.toString = function() {
+      var s = '';
+      s += '[';
+      for (var i = 0; i < _bytes.length; i += 1) {
+        if (i > 0) {
+          s += ',';
+        }
+        s += _bytes[i];
+      }
+      s += ']';
+      return s;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64EncodeOutputStream
+  //---------------------------------------------------------------------
+
+  var base64EncodeOutputStream = function() {
+
+    var _buffer = 0;
+    var _buflen = 0;
+    var _length = 0;
+    var _base64 = '';
+
+    var _this = {};
+
+    var writeEncoded = function(b) {
+      _base64 += String.fromCharCode(encode(b & 0x3f) );
+    };
+
+    var encode = function(n) {
+      if (n < 0) {
+        // error.
+      } else if (n < 26) {
+        return 0x41 + n;
+      } else if (n < 52) {
+        return 0x61 + (n - 26);
+      } else if (n < 62) {
+        return 0x30 + (n - 52);
+      } else if (n == 62) {
+        return 0x2b;
+      } else if (n == 63) {
+        return 0x2f;
+      }
+      throw 'n:' + n;
+    };
+
+    _this.writeByte = function(n) {
+
+      _buffer = (_buffer << 8) | (n & 0xff);
+      _buflen += 8;
+      _length += 1;
+
+      while (_buflen >= 6) {
+        writeEncoded(_buffer >>> (_buflen - 6) );
+        _buflen -= 6;
+      }
+    };
+
+    _this.flush = function() {
+
+      if (_buflen > 0) {
+        writeEncoded(_buffer << (6 - _buflen) );
+        _buffer = 0;
+        _buflen = 0;
+      }
+
+      if (_length % 3 != 0) {
+        // padding
+        var padlen = 3 - _length % 3;
+        for (var i = 0; i < padlen; i += 1) {
+          _base64 += '=';
+        }
+      }
+    };
+
+    _this.toString = function() {
+      return _base64;
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // base64DecodeInputStream
+  //---------------------------------------------------------------------
+
+  var base64DecodeInputStream = function(str) {
+
+    var _str = str;
+    var _pos = 0;
+    var _buffer = 0;
+    var _buflen = 0;
+
+    var _this = {};
+
+    _this.read = function() {
+
+      while (_buflen < 8) {
+
+        if (_pos >= _str.length) {
+          if (_buflen == 0) {
+            return -1;
+          }
+          throw 'unexpected end of file./' + _buflen;
+        }
+
+        var c = _str.charAt(_pos);
+        _pos += 1;
+
+        if (c == '=') {
+          _buflen = 0;
+          return -1;
+        } else if (c.match(/^\s$/) ) {
+          // ignore if whitespace.
+          continue;
+        }
+
+        _buffer = (_buffer << 6) | decode(c.charCodeAt(0) );
+        _buflen += 6;
+      }
+
+      var n = (_buffer >>> (_buflen - 8) ) & 0xff;
+      _buflen -= 8;
+      return n;
+    };
+
+    var decode = function(c) {
+      if (0x41 <= c && c <= 0x5a) {
+        return c - 0x41;
+      } else if (0x61 <= c && c <= 0x7a) {
+        return c - 0x61 + 26;
+      } else if (0x30 <= c && c <= 0x39) {
+        return c - 0x30 + 52;
+      } else if (c == 0x2b) {
+        return 62;
+      } else if (c == 0x2f) {
+        return 63;
+      } else {
+        throw 'c:' + c;
+      }
+    };
+
+    return _this;
+  };
+
+  //---------------------------------------------------------------------
+  // gifImage (B/W)
+  //---------------------------------------------------------------------
+
+  var gifImage = function(width, height) {
+
+    var _width = width;
+    var _height = height;
+    var _data = new Array(width * height);
+
+    var _this = {};
+
+    _this.setPixel = function(x, y, pixel) {
+      _data[y * _width + x] = pixel;
+    };
+
+    _this.write = function(out) {
+
+      //---------------------------------
+      // GIF Signature
+
+      out.writeString('GIF87a');
+
+      //---------------------------------
+      // Screen Descriptor
+
+      out.writeShort(_width);
+      out.writeShort(_height);
+
+      out.writeByte(0x80); // 2bit
+      out.writeByte(0);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Global Color Map
+
+      // black
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+      out.writeByte(0x00);
+
+      // white
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+      out.writeByte(0xff);
+
+      //---------------------------------
+      // Image Descriptor
+
+      out.writeString(',');
+      out.writeShort(0);
+      out.writeShort(0);
+      out.writeShort(_width);
+      out.writeShort(_height);
+      out.writeByte(0);
+
+      //---------------------------------
+      // Local Color Map
+
+      //---------------------------------
+      // Raster Data
+
+      var lzwMinCodeSize = 2;
+      var raster = getLZWRaster(lzwMinCodeSize);
+
+      out.writeByte(lzwMinCodeSize);
+
+      var offset = 0;
+
+      while (raster.length - offset > 255) {
+        out.writeByte(255);
+        out.writeBytes(raster, offset, 255);
+        offset += 255;
+      }
+
+      out.writeByte(raster.length - offset);
+      out.writeBytes(raster, offset, raster.length - offset);
+      out.writeByte(0x00);
+
+      //---------------------------------
+      // GIF Terminator
+      out.writeString(';');
+    };
+
+    var bitOutputStream = function(out) {
+
+      var _out = out;
+      var _bitLength = 0;
+      var _bitBuffer = 0;
+
+      var _this = {};
+
+      _this.write = function(data, length) {
+
+        if ( (data >>> length) != 0) {
+          throw 'length over';
+        }
+
+        while (_bitLength + length >= 8) {
+          _out.writeByte(0xff & ( (data << _bitLength) | _bitBuffer) );
+          length -= (8 - _bitLength);
+          data >>>= (8 - _bitLength);
+          _bitBuffer = 0;
+          _bitLength = 0;
+        }
+
+        _bitBuffer = (data << _bitLength) | _bitBuffer;
+        _bitLength = _bitLength + length;
+      };
+
+      _this.flush = function() {
+        if (_bitLength > 0) {
+          _out.writeByte(_bitBuffer);
+        }
+      };
+
+      return _this;
+    };
+
+    var getLZWRaster = function(lzwMinCodeSize) {
+
+      var clearCode = 1 << lzwMinCodeSize;
+      var endCode = (1 << lzwMinCodeSize) + 1;
+      var bitLength = lzwMinCodeSize + 1;
+
+      // Setup LZWTable
+      var table = lzwTable();
+
+      for (var i = 0; i < clearCode; i += 1) {
+        table.add(String.fromCharCode(i) );
+      }
+      table.add(String.fromCharCode(clearCode) );
+      table.add(String.fromCharCode(endCode) );
+
+      var byteOut = byteArrayOutputStream();
+      var bitOut = bitOutputStream(byteOut);
+
+      // clear code
+      bitOut.write(clearCode, bitLength);
+
+      var dataIndex = 0;
+
+      var s = String.fromCharCode(_data[dataIndex]);
+      dataIndex += 1;
+
+      while (dataIndex < _data.length) {
+
+        var c = String.fromCharCode(_data[dataIndex]);
+        dataIndex += 1;
+
+        if (table.contains(s + c) ) {
+
+          s = s + c;
+
+        } else {
+
+          bitOut.write(table.indexOf(s), bitLength);
+
+          if (table.size() < 0xfff) {
+
+            if (table.size() == (1 << bitLength) ) {
+              bitLength += 1;
+            }
+
+            table.add(s + c);
+          }
+
+          s = c;
+        }
+      }
+
+      bitOut.write(table.indexOf(s), bitLength);
+
+      // end code
+      bitOut.write(endCode, bitLength);
+
+      bitOut.flush();
+
+      return byteOut.toByteArray();
+    };
+
+    var lzwTable = function() {
+
+      var _map = {};
+      var _size = 0;
+
+      var _this = {};
+
+      _this.add = function(key) {
+        if (_this.contains(key) ) {
+          throw 'dup key:' + key;
+        }
+        _map[key] = _size;
+        _size += 1;
+      };
+
+      _this.size = function() {
+        return _size;
+      };
+
+      _this.indexOf = function(key) {
+        return _map[key];
+      };
+
+      _this.contains = function(key) {
+        return typeof _map[key] != 'undefined';
+      };
+
+      return _this;
+    };
+
+    return _this;
+  };
+
+  var createDataURL = function(width, height, getPixel) {
+    var gif = gifImage(width, height);
+    for (var y = 0; y < height; y += 1) {
+      for (var x = 0; x < width; x += 1) {
+        gif.setPixel(x, y, getPixel(x, y) );
+      }
+    }
+
+    var b = byteArrayOutputStream();
+    gif.write(b);
+
+    var base64 = base64EncodeOutputStream();
+    var bytes = b.toByteArray();
+    for (var i = 0; i < bytes.length; i += 1) {
+      base64.writeByte(bytes[i]);
+    }
+    base64.flush();
+
+    return 'data:image/gif;base64,' + base64;
+  };
+
+  //---------------------------------------------------------------------
+  // returns qrcode function.
+
+  return qrcode;
+}();
+
+// multibyte support
+!function() {
+
+  qrcode.stringToBytesFuncs['UTF-8'] = function(s) {
+    // http://stackoverflow.com/questions/18729405/how-to-convert-utf8-string-to-byte-array
+    function toUTF8Array(str) {
+      var utf8 = [];
+      for (var i=0; i < str.length; i++) {
+        var charcode = str.charCodeAt(i);
+        if (charcode < 0x80) utf8.push(charcode);
+        else if (charcode < 0x800) {
+          utf8.push(0xc0 | (charcode >> 6),
+              0x80 | (charcode & 0x3f));
+        }
+        else if (charcode < 0xd800 || charcode >= 0xe000) {
+          utf8.push(0xe0 | (charcode >> 12),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+        // surrogate pair
+        else {
+          i++;
+          // UTF-16 encodes 0x10000-0x10FFFF by
+          // subtracting 0x10000 and splitting the
+          // 20 bits of 0x0-0xFFFFF into two halves
+          charcode = 0x10000 + (((charcode & 0x3ff)<<10)
+            | (str.charCodeAt(i) & 0x3ff));
+          utf8.push(0xf0 | (charcode >>18),
+              0x80 | ((charcode>>12) & 0x3f),
+              0x80 | ((charcode>>6) & 0x3f),
+              0x80 | (charcode & 0x3f));
+        }
+      }
+      return utf8;
+    }
+    return toUTF8Array(s);
+  };
+
+}();
+
+(function (factory) {
+  if (typeof define === 'function' && define.amd) {
+      define([], factory);
+  } else if (typeof exports === 'object') {
+      module.exports = factory();
+  }
+}(function () {
+    return qrcode;
+}));
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+const strips = new Map(), cells = new Map();
+
+// ---- layout: what is shown and in which order. The helper app keeps it, one for this PC and one for phones.
+const LAYOUT = '/api/layout?' + (Math.min(screen.width, screen.height) >= 700 ? 'tablet' : 'phone'); // the PC always gets its own
+let layout = {}, edit = false, dragging = false, saveTimer = 0, undo = null;
+function useLayout(l) {
+  const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [], o = l && l.order || {};
+  layout = {order: {scene: list(o.scene), mic: list(o.mic), out: list(o.out), app: list(o.app), str: list(o.str), section: list(o.section).filter(x => x !== 'secLive')},
+    hidden: list(l && l.hidden), devices: {...(l && l.devices)}, extras: list(l && l.extras).filter(x => x !== 'view'), scenesLast: !!(l && l.scenesLast), talkMic: l && typeof l.talkMic === 'string' ? l.talkMic : ''};
+  const sec = layout.order.section; // a layout saved before Talk to existed: put it next to Discord, not at the far end
+  if (sec.length && !sec.includes('secTalk')) sec.splice(Math.max(0, sec.indexOf('secDiscord')), 0, 'secTalk');
+  if (sec.length && !sec.includes('secChat')) sec.splice(Math.max(0, sec.indexOf('secTalk')), 0, 'secChat');
+  if (sec.length && !sec.includes('secMusic')) sec.splice(Math.max(0, sec.indexOf('secStream')), 0, 'secMusic');
+}
+useLayout(null);
+async function loadLayout() {
+  try {
+    const l = await (await fetch(LAYOUT)).json();
+    if (l && !l.error) {
+      if (!l.order) try { JSON.parse(localStorage.getItem('pins') || '[]').forEach(p => (l.devices = l.devices || {})[p] = true); } catch (e) {}
+      useLayout(l);
+    }
+  } catch (e) {}
+}
+function save() {
+  clearTimeout(saveTimer);
+  $('editHelp').textContent = 'Tap to hide or show. Drag to move.';
+  saveTimer = setTimeout(() => post(LAYOUT, layout).catch(() => { $('editHelp').textContent = 'Couldn’t save the layout. Check that Desk Mixer is running.'; }), 250);
+}
+const OPTIONAL = {'section:secMusic': 'music', 'section:secChat': 'chat'};
+const isHidden = key => OPTIONAL[key] ? !layout.extras.includes(OPTIONAL[key]) : layout.hidden.includes(key);
+const extra = (name, on) => { layout.extras = layout.extras.filter(x => x !== name); if (on) layout.extras.push(name); };
+const onDesk = d => d.id in layout.devices ? layout.devices[d.id] : d.def;
+function toggle(key) { undo = null; resetLabel(); if (OPTIONAL[key]) { extra(OPTIONAL[key], isHidden(key)); save(); return render(); } layout.hidden = isHidden(key) ? layout.hidden.filter(k => k !== key) : [...layout.hidden, key]; save(); render(); }
+function setDevice(id, on) { undo = null; resetLabel(); layout.devices[id] = on; save(); render(); }
+function resetLabel() { $('resetBtn').textContent = undo ? 'Undo reset' : 'Reset layout'; }
+function sorted(kind, list) { // things we haven't placed yet go after the ones we have
+  const o = layout.order[kind], at = d => { const i = o.indexOf(d.id); return i < 0 ? 1e6 : i; };
+  return list.map((d, i) => [d, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]);
+}
+function keepOrder(kind, ids) { // apps that aren't running right now keep their place
+  const here = new Set(ids), next = [...ids], old = layout.order[kind];
+  layout.order[kind] = [...old, ...ids.filter(i => !old.includes(i))].map(i => here.has(i) ? next.shift() : i);
+  undo = null; resetLabel(); save();
+}
+let hello = null, asked = false; // the first-time questions, on the PC only
+async function greet() {
+  if (asked || !hello) return; asked = true;
+  try { if (await (await fetch('/api/welcome')).json() === false && !document.querySelector('dialog[open]')) hello(false); } catch (e) { asked = false; }
+}
+let state = null, pendingScene = null, pendingTimer = 0, lastBeat = 0, events = null;
+
+function post(path, body) {
+  return fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Desk-Mixer': '1'}, body: JSON.stringify(body)})
+    .then(async r => { const j = await r.json(); if (!r.ok) throw Object.assign(new Error(j.error), {status: r.status}); return j; });
+}
+function notice(text) { $('notice').textContent = text; $('notice').hidden = !text; }
+
+// One request in flight per fader; the newest position always wins.
+function sender(kind, id) {
+  let next = null, busy = false;
+  const pump = async () => {
+    if (busy || !next) return;
+    busy = true; const body = next; next = null;
+    try { await post('/api/set', {kind, id, ...body}); } catch (e) {}
+    busy = false; pump();
+  };
+  return change => { next = {...next, ...change}; pump(); };
+}
+
+const svg = d => { const t = document.createElement('template'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg>'; return t.content.firstChild; };
+const GLYPH = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  out: '<path d="M4 9v6h4l5 4V5L8 9zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>',
+  str: '<path d="M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.500 18.500a9 9 0 0 1 0-13M18.500 5.500a9 9 0 0 1 0 13"/>',
+  app: '<path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>'
+};
+// Scene keys get a picture when the name says what the scene is.
+const SCENES = [
+  [/blank|black|empty/i, '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 16l8-8"/>'],
+  [/raid|host/i, '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'],
+  [/brb|right back|intermission|break|pause/i, '<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h2a2.500 2.500 0 0 1 0 5h-2M8 3v3M12 3v3"/>'],
+  [/end|credit|outro|bye/i, '<path d="M5 21V4M5 5h13l-3 4 3 4H5"/>'],
+  [/intro|start|soon|open/i, '<circle cx="12" cy="12" r="9"/><path d="M10 8.500v7l5.500-3.500z"/>'],
+  [/driv|rac|car\b|truck/i, '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.500"/><path d="M3.500 10.500l6 .8M20.500 10.500l-6 .8M12 14.500V21"/>'],
+  [/phone|mobile|vertical/i, '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>'],
+  [/cam/i, '<rect x="2.500" y="6.500" width="13" height="11" rx="2"/><path d="M15.500 10.500l6-3v9l-6-3"/>'],
+  [/chat|talk/i, '<path d="M4 5h16v11h-9l-5 4v-4H4z"/>'],
+  [/game|play|console/i, '<path d="M7 7h10a5 5 0 0 1 4.500 7.500c-1 3-3.500 3.500-5 1L15.500 14h-7l-1 1.500c-1.500 2.500-4 2-5-1A5 5 0 0 1 7 7zM8 9.500v3M6.500 11h3M16 10.500h.01M18 12h.01"/>'],
+  [/./, '<path d="M12 13a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM8.500 15.500a5 5 0 0 1 0-7M15.500 8.500a5 5 0 0 1 0 7M5.500 18.500a9 9 0 0 1 0-13M18.500 5.500a9 9 0 0 1 0 13"/>']
+];
+
+// The strongest colour in an app's icon becomes the colour of its channel.
+function iconColour(img) {
+  const c = document.createElement('canvas'); c.width = c.height = 24;
+  const x = c.getContext('2d', {willReadFrequently: true}); x.drawImage(img, 0, 0, 24, 24);
+  const d = x.getImageData(0, 0, 24, 24).data, bins = {};
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const [r, g, b] = [d[i], d[i + 1], d[i + 2]], hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+    if (hi < 50 || (hi - lo) / hi < .25) continue;
+    const h = hi === r ? ((g - b) / (hi - lo) + 6) % 6 : hi === g ? (b - r) / (hi - lo) + 2 : (r - g) / (hi - lo) + 4;
+    const k = Math.round(h * 2) % 12, w = (hi - lo) / 255, q = bins[k] = bins[k] || {w: 0, x: 0, y: 0};
+    q.w += w; q.x += w * Math.cos(h * Math.PI / 3); q.y += w * Math.sin(h * Math.PI / 3);
+  }
+  const top = Object.values(bins).sort((a, b) => b.w - a.w)[0];
+  if (!top || top.w < 4) return null;
+  return 'hsl(' + Math.round((Math.atan2(top.y, top.x) * 180 / Math.PI + 360) % 360) + ' 88% 66%)';
+}
+
+const EYE = '<path d="M2 12s3.500-6.500 10-6.500S22 12 22 12s-3.500 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/>';
+const GRIP = [7, 12, 17].map(y => '<circle cx="9" cy="' + y + '" r="1.700"/><circle cx="15" cy="' + y + '" r="1.700"/>').join('');
+function makeGrip(el, kind, label) {
+  const g = document.createElement('button'); g.type = 'button'; g.className = 'grip'; g.append(svg(GRIP));
+  g.setAttribute('aria-label', 'Move ' + label + '. Use the arrow keys.');
+  g.addEventListener('pointerdown', e => { if (e.button === 0) { e.preventDefault(); g.focus({preventScroll: true}); drag(e, el, kind); } });
+  g.addEventListener('keydown', e => {
+    const step = {ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1}[e.key]; if (!step) return;
+    e.preventDefault();
+    const all = movable(el.parentNode), i = all.indexOf(el), other = all[i + step]; if (!other) return;
+    step < 0 ? other.before(el) : other.after(el); finish(el, kind); g.focus();
+    $('say').textContent = label + ', position ' + (i + step + 1) + ' of ' + all.length;
+  });
+  return g;
+}
+// The sheet over a scene or channel while customizing: tap anywhere to hide, drag to move.
+function dress(el, id, kind, onTap) {
+  el.dataset.item = id;
+  const t = document.createElement('div'); t.className = 'tools';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'eye';
+  const chip = document.createElement('span'), word = document.createElement('b'); word.style.fontWeight = 600; chip.append(svg(EYE), word); b.append(chip);
+  let moved = false;
+  b.addEventListener('pointerdown', e => {
+    moved = false; if (e.pointerType !== 'mouse' || e.button !== 0) return; // fingers scroll here and drag by the grip
+    const go = m => { if (Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) > 5) { stop(); moved = true; drag(e, el, kind, m); } };
+    const stop = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', stop); };
+    addEventListener('pointermove', go); addEventListener('pointerup', stop);
+  });
+  b.addEventListener('click', () => { if (!moved) onTap(); moved = false; });
+  t.append(b); el.append(t);
+  let grip = null, was = null;
+  return (label, off) => {
+    if (was !== label) { was = label; const g = makeGrip(el, kind, label); grip ? grip.replaceWith(g) : t.append(g); grip = g; }
+    word.textContent = off ? 'Show' : 'Hide'; b.setAttribute('aria-label', word.textContent + ' ' + label);
+    el.classList.toggle('off', off);
+  };
+}
+const movable = box => [...box.children].filter(e => e.dataset.item);
+function finish(el, kind) {
+  const box = el.parentNode; if (!box) return;
+  keepOrder(kind, movable(box).map(e => e.dataset.item)); render();
+}
+function drag(start, el, kind, first) {
+  if (dragging) return;
+  dragging = true; document.body.classList.add('busy');
+  const box = el.parentNode, r0 = el.getBoundingClientRect(), gx = start.clientX - r0.left, gy = start.clientY - r0.top;
+  let x = (first || start).clientX, y = (first || start).clientY, resting = null, frame = 0;
+  el.classList.add('drag');
+  const spot = e => { const b = box.getBoundingClientRect(); return {left: b.left + e.offsetLeft, top: b.top + e.offsetTop, w: e.offsetWidth, h: e.offsetHeight}; };
+  const inside = q => x >= q.left && x <= q.left + q.w && y >= q.top && y <= q.top + q.h;
+  const tick = () => {
+    const edge = 80, over = y < edge ? y - edge : y > innerHeight - edge ? y - innerHeight + edge : 0;
+    if (over) scrollBy(0, Math.max(-16, Math.min(16, over / 4)));
+    if (resting && !inside(spot(resting))) resting = null;
+    const all = movable(box), hit = all.find(e => e !== el && e !== resting && e.offsetWidth && inside(spot(e)));
+    if (hit) {
+      const before = new Map(all.map(e => [e, [e.offsetLeft, e.offsetTop]]));
+      all.indexOf(hit) > all.indexOf(el) ? hit.after(el) : hit.before(el);
+      resting = hit;
+      if (!calm.matches) all.forEach(e => {
+        const [l, t] = before.get(e), dx = l - e.offsetLeft, dy = t - e.offsetTop;
+        if (e !== el && (dx || dy)) e.animate([{translate: dx + 'px ' + dy + 'px'}, {translate: '0 0'}], {duration: 200, easing: 'cubic-bezier(.2,.8,.3,1)'});
+      });
+    }
+    const s = spot(el); el.style.translate = (x - gx - s.left) + 'px ' + (y - gy - s.top) + 'px';
+    frame = requestAnimationFrame(tick);
+  };
+  const move = e => { if (e.pointerId === start.pointerId) { x = e.clientX; y = e.clientY; } };
+  const end = e => {
+    if (e.pointerId !== undefined && e.pointerId !== start.pointerId) return;
+    cancelAnimationFrame(frame);
+    for (const [n, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end], ['blur', end]]) removeEventListener(n, f);
+    const from = el.style.translate; el.style.translate = ''; el.classList.remove('drag'); document.body.classList.remove('busy');
+    if (!calm.matches && from) el.animate([{translate: from}, {translate: '0 0'}], {duration: 180, easing: 'ease-out'});
+    dragging = false; finish(el, kind);
+  };
+  for (const [n, f] of [['pointermove', move], ['pointerup', end], ['pointercancel', end], ['blur', end]]) addEventListener(n, f);
+  tick();
+}
+
+function makeStrip(kind, d) {
+  const el = document.createElement('div'); el.className = 'strip';
+  const who = document.createElement('div'); who.className = 'who';
+  const ico = document.createElement('span'); ico.className = 'ico';
+  const tint = c => { s.colour = c; el.style.setProperty('--c', c); };
+  const plainIcon = () => { ico.querySelector('img')?.remove(); ico.prepend(svg(GLYPH[d.id === 'system' ? 'out' : kind === 'str' && /mic|voice|yeti|input/i.test(d.name) ? 'mic' : kind])); };
+  if (d.icon) {
+    const img = new Image(24, 24); img.alt = ''; img.onerror = plainIcon; ico.append(img);
+    img.onload = () => { try { const c = iconColour(img); if (c) tint(c); } catch (e) {} };
+    img.src = '/icon?' + d.id;
+  } else plainIcon();
+  const dot = document.createElement('span'); dot.className = 'dot'; dot.hidden = kind === 'str'; ico.append(dot); // Streamlabs doesn't share its levels: see heard()
+  const label = document.createElement('span'), name = document.createElement('span'), sub = document.createElement('span');
+  label.className = 'label'; name.className = 'name'; sub.className = 'sub'; label.append(name, sub); who.append(ico, label);
+  const pct = document.createElement('output'); pct.className = 'pct';
+  const mute = document.createElement('button'); mute.className = 'mute'; mute.type = 'button';
+  const fader = document.createElement('div'); fader.className = kind === 'str' ? 'fader' : 'fader meters';
+  const well = document.createElement('div'); well.className = 'well';
+  const fill = document.createElement('div'); fill.className = 'fill';
+  const level = document.createElement('div'); level.className = 'level';
+  const range = document.createElement('input'); range.type = 'range'; range.min = 0; range.max = 100; range.step = 1;
+  const peak = document.createElement('div'); peak.className = 'peak';
+  well.append(fill, level, peak); const cap = document.createElement('div'); cap.className = 'cap'; fader.append(well, cap, range); el.append(who, pct, mute, fader);
+  let pin;
+  if (kind === 'mic' || kind === 'out') {
+    pin = document.createElement('button'); pin.type = 'button'; pin.className = 'link pin';
+    pin.addEventListener('click', () => { setDevice(d.id, !(state.audio[kind === 'mic' ? 'mics' : 'outputs'].filter(onDesk).some(x => x.id === d.id))); });
+    el.append(pin);
+  }
+  const send = sender(kind, d.id);
+  const s = {el, kind, meter: 0, top: 0, topTimer: 0, holdVol: 0, holdMute: 0, muted: false, down: false,
+    heard(on) { // a stream channel gets a light and meter while the PC running Streamlabs sends its level
+      if (on === !dot.hidden) return;
+      dot.hidden = !on; fader.classList.toggle('meters', on); s.isMic = on && /^wasapi_input/.test(d.id);
+      if (!on) { s.showMeter(0); clearTimeout(s.topTimer); s.top = 0; el.classList.remove('hot'); }
+    },
+    showVol(v) { range.value = v; pct.textContent = v + '%'; range.setAttribute('aria-valuetext', v + '%'); el.style.setProperty('--v', v); },
+    showMeter(raw) { // decibels, the way ears and real meters work: 0 is silence, 100 is full scale
+      const m = raw > 0 ? Math.max(0, Math.min(100, (20 * Math.log10(raw / 1000) + 54) / .54)) : 0;
+      if (m !== s.meter) el.style.setProperty('--m', (s.meter = m).toFixed(1));
+      if (m >= s.top && m > 0) {
+        s.top = m; el.style.setProperty('--p', m.toFixed(1)); el.classList.add('hot');
+        clearTimeout(s.topTimer); s.topTimer = setTimeout(() => { s.top = 0; el.classList.remove('hot'); }, 900);
+      }
+    },
+    showMute(m) { s.muted = m; mute.textContent = m ? 'Muted' : 'Mute'; mute.setAttribute('aria-pressed', m); el.classList.toggle('muted', m); },
+    update(n) {
+      const cut = kind === 'app' || kind === 'str' ? null : n.name.match(/^(.+?) \((.+)\)$/);
+      name.textContent = cut ? cut[1] : n.name; sub.textContent = cut ? cut[2] : ''; label.title = n.name; range.setAttribute('aria-label', n.name + ' volume'); mute.setAttribute('aria-label', 'Mute ' + n.name);
+      if (pin) { pin.textContent = onDesk(n) ? 'Unpin' : 'Pin to top'; pin.hidden = onDesk(n) && n.def; pin.title = pin.textContent; pin.setAttribute('aria-label', pin.textContent + ': ' + n.name); }
+      dressed(cut ? cut[1] : n.name, (kind === 'app' || kind === 'str') && isHidden(kind + ':' + n.id));
+      const now = performance.now();
+      if (!s.down && now > s.holdVol) s.showVol(n.vol);
+      if (now > s.holdMute) s.showMute(n.mute);
+    },
+    settle() { // re-check against the PC once our own change has had time to land
+      setTimeout(() => state && render(), 750);
+    }};
+  tint(kind === 'mic' ? '#ffb347' : kind === 'out' ? '#63d2f2' : kind === 'str' ? '#5fe0b0' : '#c3cbd2');
+  const dressed = dress(el, d.id, kind, () => kind === 'app' || kind === 'str' ? toggle(kind + ':' + d.id) : setDevice(d.id, false));
+  const change = v => { s.showVol(v); s.holdVol = performance.now() + 700; send({vol: v}); s.settle(); };
+  // Our own dragging, because Safari can't turn a styled slider upright. The hidden range keeps keyboards and screen readers working.
+  fader.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || s.down) return;
+    const box = fader.getBoundingClientRect(), up = box.height > box.width, travel = (up ? box.height : box.width) - 38;
+    const at = q => up ? (box.bottom - 19 - q.clientY) / travel * 100 : (q.clientX - box.left - 19) / travel * 100;
+    const clamp = v => Math.max(0, Math.min(100, Math.round(v)));
+    let from = +range.value, grab = at(e);
+    if (e.pointerType === 'mouse' && Math.abs(grab - from) / 100 * travel > 19) { from = grab; change(clamp(from)); } // a click jumps there; a finger never does
+    s.down = true; if (e.pointerType === 'mouse') { e.preventDefault(); range.focus({preventScroll: true}); }
+    try { fader.setPointerCapture(e.pointerId); } catch (x) {}
+    const move = q => { if (q.pointerId === e.pointerId) { const v = clamp(from + at(q) - grab); if (v !== +range.value) change(v); } };
+    const end = q => {
+      if (q.pointerId !== e.pointerId) return;
+      s.down = false; s.holdVol = performance.now() + 700; s.settle();
+      fader.removeEventListener('pointermove', move); fader.removeEventListener('pointerup', end); fader.removeEventListener('pointercancel', end);
+    };
+    fader.addEventListener('pointermove', move); fader.addEventListener('pointerup', end); fader.addEventListener('pointercancel', end);
+  });
+  range.addEventListener('input', () => change(+range.value));
+  mute.addEventListener('click', () => { s.showMute(!s.muted); s.holdMute = performance.now() + 700; send({mute: s.muted}); s.settle(); });
+  return s;
+}
+
+function place(box, want) {
+  want.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  [...box.children].slice(want.length).forEach(e => { if (e.id !== 'appNote') e.remove(); });
+}
+function lock(el, on) { for (const c of el.children) if (!c.classList.contains('tools')) c.inert = on; }
+
+let meters = {};
+function showLevel(s, key) { // keys are the channel's kind (3 letters) and its id
+  const id = key.slice(3);
+  if (s.kind === 'str') s.heard(id in meters);
+  s.showMeter(meters[id] || 0);
+}
+function fillRows(box, kind, list) {
+  const bank = box.classList.contains('bank');
+  place(box, list.map(d => {
+    const key = kind + d.id; let s = strips.get(key);
+    if (!s) strips.set(key, s = makeStrip(kind, d));
+    s.update(d); showLevel(s, key); s.used = true; lock(s.el, edit && bank); return s.el;
+  }));
+}
+
+function devices(kind, list, main, more, note, word) {
+  list = sorted(kind, list);
+  const top = list.filter(onDesk), rest = list.filter(d => !onDesk(d));
+  $(note).hidden = top.length > 0;
+  $(note).textContent = list.length ? 'Hidden. Find it under Other devices.' : word === 'output' ? 'No speakers or headphones are connected.' : 'No microphone is connected.';
+  fillRows($(main), kind, top);
+  $(more).hidden = !rest.length;
+  $(more).firstElementChild.textContent = rest.length + ' other ' + word + (rest.length > 1 ? 's' : '');
+  fillRows($(more).lastElementChild, kind, rest);
+}
+
+function makeScene(c) {
+  const cell = document.createElement('div'); cell.className = 'cell';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'scene';
+  b.append(document.createElement('i'), document.createElement('span')); cell.append(b);
+  b.addEventListener('click', () => {
+    if (edit || c.id === state.streamlabs.active) return;
+    pendingScene = c.id; renderScenes(state.streamlabs);
+    clearTimeout(pendingTimer); pendingTimer = setTimeout(() => { pendingScene = null; render(); }, 4000);
+    post('/api/scene', {id: c.id}).catch(() => { pendingScene = null; render(); });
+  });
+  b.addEventListener('pointermove', e => { const q = b.getBoundingClientRect(); b.style.setProperty('--x', e.clientX - q.left + 'px'); b.style.setProperty('--y', e.clientY - q.top + 'px'); });
+  b.style.animationDelay = cells.size * 22 + 'ms';
+  return {cell, b, dressed: dress(cell, c.id, 'scene', () => toggle('scene:' + c.id))};
+}
+
+function renderScenes(s) {
+  const all = s.status === 'on' ? sorted('scene', s.scenes) : [], off = c => isHidden('scene:' + c.id);
+  const list = edit ? all : all.filter(c => !off(c));
+  $('sceneNote').hidden = list.length > 0;
+  $('sceneNote').textContent = all.length ? 'All your scenes are hidden. Choose Customize to bring them back.'
+    : s.status === 'on' ? 'This scene collection is empty.'
+    : s.status === 'connecting' ? 'Streamlabs Desktop is still loading…'
+    : s.status === 'denied' ? 'Streamlabs Desktop didn’t accept the API token. Copy it again from its Remote Control settings, then update it in Connection.'
+    : s.host ? 'Can’t reach Streamlabs Desktop at ' + s.host + '. Check that it’s open there and that “Allow third party connections” is on.'
+    : 'Streamlabs Desktop isn’t open on this PC. Start it and your scenes appear here.' + (local ? ' If it runs on another PC, choose Connection.' : '');
+  if (pendingScene && (s.active === pendingScene || s.status !== 'on')) pendingScene = null;
+  place($('sceneList'), list.map(c => {
+    let k = cells.get(c.id);
+    if (!k) cells.set(c.id, k = makeScene(c));
+    const {b} = k;
+    if (b.lastChild.textContent !== c.name) { b.lastChild.textContent = c.name; b.firstChild.replaceWith(svg((SCENES.find(g => g[0].test(c.name || 'x')) || SCENES[SCENES.length - 1])[1])); }
+    b.setAttribute('aria-pressed', c.id === s.active);
+    b.classList.toggle('wait', c.id === pendingScene);
+    k.dressed(c.name, off(c)); lock(k.cell, edit);
+    return k.cell;
+  }));
+  if (s.status === 'on') cells.forEach((k, id) => { if (!all.some(c => c.id === id)) cells.delete(id); });
+}
+
+const MIC_OFF = GLYPH.mic + '<path d="M4 4l16 17"/>', PHONES = '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="5" height="7" rx="2"/><rect x="16" y="14" width="5" height="7" rx="2"/>';
+let voiceHold = 0, voice = {mute: false, deaf: false};
+function renderDiscord(d) {
+  const on = d.status === 'on';
+  if (on && performance.now() > voiceHold) voice = {mute: d.mute, deaf: d.deaf};
+  const set = (id, pressed, art, word, name) => {
+    const b = $(id), key = art + word; b.disabled = !on; b.setAttribute('aria-pressed', on && pressed); b.setAttribute('aria-label', name);
+    if (b.dataset.art !== key) { b.dataset.art = key; b.replaceChildren(svg(art), word); }
+  };
+  const quiet = on && (voice.mute || voice.deaf), deaf = on && voice.deaf;
+  set('dMute', quiet, quiet ? MIC_OFF : GLYPH.mic, quiet ? 'Muted' : 'Mute', 'Mute my mic in Discord');
+  set('dDeaf', deaf, deaf ? PHONES + '<path d="M4 4l16 17"/>' : PHONES, deaf ? 'Deafened' : 'Deafen', 'Deafen Discord');
+  $('dNote').hidden = on;
+  $('dNote').textContent = d.status === 'setup' ? local ? 'One-time setup to use these buttons.' : 'Set this up from Desk Mixer on your PC first.'
+    : d.status === 'off' ? 'Discord isn’t open on this PC.' : d.status === 'approve' ? 'Approve the request in Discord on your PC.'
+    : d.status === 'error' ? d.text : 'Connecting to Discord…';
+  $('dSetup').hidden = !local || edit || !(d.status === 'setup' || d.status === 'error' || d.status === 'off' || d.status === 'approve');
+  $('dSetup').textContent = 'Set up';
+  $('voice').inert = edit;
+}
+function setVoice(change) {
+  voice = {...voice, ...change}; voiceHold = performance.now() + 900; render();
+  post('/api/discord', change).catch(() => { voiceHold = 0; render(); }); setTimeout(render, 950);
+}
+$('dMute').onclick = () => voice.mute || voice.deaf ? setVoice({mute: false, deaf: false}) : setVoice({mute: true});
+$('dDeaf').onclick = () => setVoice({deaf: !voice.deaf});
+
+// ---- Talk to: your Discord mute and your stream mic, switched together
+const TALK = {tAll: [true, true, 'Everyone'], tStream: [true, false, 'Stream only'], tDiscord: [false, true, 'Discord only']};
+const TALK_ART = {tAll: '<circle cx="12" cy="8" r="3.500"/><path d="M5 20a7 7 0 0 1 14 0M3.500 12a3 3 0 0 1 1.500-4.500M20.500 12a3 3 0 0 0-1.500-4.500"/>', tStream: GLYPH.str, tDiscord: PHONES};
+let talking = null, talkSaid = '';
+const talkInputs = () => { const s = state.streamlabs; return s.status === 'on' ? (s.sources || []).filter(x => /^wasapi_input_capture_/.test(x.id)) : []; };
+function talkMic() { const all = talkInputs(); return all.find(x => x.id === layout.talkMic) || (all.length === 1 && !layout.talkMic ? all[0] : null); }
+const talkNow = () => { const m = talkMic(), d = state.discord || {}; return {stream: m ? !m.mute : null, discord: d.status === 'on' ? !d.mute && !d.deaf : null}; };
+function renderTalk() {
+  const now = talkNow(), d = state.discord || {status: 'setup'}, sl = state.streamlabs, inputs = talkInputs(), choose = !talkMic() && !layout.talkMic && inputs.length > 0;
+  const why = d.status === 'setup' ? 'Set up Discord first.' : d.status !== 'on' ? 'Discord isn’t connected.' : sl.status !== 'on' ? 'Streamlabs isn’t connected.' : !choose && !talkMic() ? 'Your mic isn’t in this scene.' : '';
+  for (const id in TALK) {
+    const b = $(id), [stream, discord, word] = TALK[id];
+    if (!b.firstChild) { b.append(svg(TALK_ART[id]), word); b.setAttribute('aria-label', 'Talk to ' + word.toLowerCase()); }
+    b.disabled = !!why; b.setAttribute('aria-pressed', !why && now.stream === stream && now.discord === discord);
+    b.classList.toggle('wait', talking === id);
+  }
+  const text = talkSaid || why || (choose ? 'Tap one to choose your mic.' : !now.stream && !now.discord ? 'Nobody can hear you.' : '');
+  if ($('tNote').textContent !== text) $('tNote').textContent = text;
+  $('tNote').hidden = !text; $('talkMicBtn').hidden = !inputs.length || !!talkMic() && inputs.length < 2; $('talk').inert = edit;
+}
+async function until(test) { for (let i = 0; i < 40; i++) { if (test()) return true; await new Promise(r => setTimeout(r, 100)); } return false; }
+async function talkTo(id) {
+  if (talking) return;
+  const mic = talkMic(); if (!mic) return pickMic(id);
+  const [stream, discord] = TALK[id], to = {
+    stream: [stream, on => post('/api/set', {kind: 'str', id: mic.id, mute: !on}), 'your stream mic'],
+    discord: [discord, on => post('/api/discord', on ? {mute: false, deaf: false} : {mute: true}), 'Discord']};
+  talking = id; talkSaid = ''; render();
+  // Mutes first, and only once they have really happened does anything open: nobody hears a word meant for someone else.
+  for (const k of Object.keys(to).sort((a, b) => to[a][0] - to[b][0])) {
+    const [on, send, name] = to[k]; if (talkNow()[k] === on) continue;
+    let ok = false; voiceHold = 0;
+    try { await send(on); ok = await until(() => talkNow()[k] === on); } catch (e) {}
+    if (!ok) { talkSaid = 'Couldn’t ' + (on ? 'unmute ' : 'mute ') + name + '.'; setTimeout(() => { talkSaid = ''; if (state) render(); }, 6000); break; }
+  }
+  talking = null; render();
+}
+function pickMic(then) {
+  $('talkMics').replaceChildren(...talkInputs().map(x => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'plain'; b.textContent = x.name;
+    b.onclick = () => { layout.talkMic = x.id; save(); $('talkPick').close(); render(); if (then) talkTo(then); }; return b;
+  }));
+  $('talkPick').showModal();
+}
+$('talkClose').onclick = () => $('talkPick').close();
+for (const id in TALK) $(id).onclick = () => talkTo(id);
+
+// ---- Updates
+let myVersion = '';
+function renderUpdate() {
+  const u = state.update; if (!u) return;
+  if (!myVersion) myVersion = u.current; else if (myVersion !== u.current) return location.reload(); // Desk Mixer was updated: get its new page too
+  const has = u.status !== 'none' && !!u.latest, working = u.status === 'working';
+  $('updBtn').hidden = !has || !local || edit; $('updEdit').hidden = !has; $('updEdit').textContent = 'Update to ' + u.latest; $('version').textContent = has ? '' : 'Version ' + u.current;
+  $('hup').textContent = 'Desk Mixer ' + u.latest + ' is ready'; $('updHave').textContent = 'You have ' + u.current + '. Your settings and layout stay as they are.';
+  const lines = (u.notes || '').split(/\r?\n/).filter(l => !/^\s*#/.test(l)).map(l => l.replace(/^\s*[-*]\s+|^#+\s*/, '').replace(/[*`]/g, '').trim()).filter(Boolean);
+  if ($('updNotes').dataset.text !== u.notes) { $('updNotes').dataset.text = u.notes; $('updNotes').replaceChildren(...lines.map(l => { const li = document.createElement('li'); li.textContent = l; return li; })); }
+  $('updGo').disabled = working; $('updGo').textContent = u.status === 'failed' ? 'Try again' : 'Update now';
+  if (working) $('updSaid').textContent = 'Updating. This takes about a minute, and the mixer comes back by itself.'; else if (u.trouble) $('updSaid').textContent = u.trouble;
+}
+const openUpdate = () => { $('updSaid').textContent = state.update.trouble || ''; renderUpdate(); $('upd').showModal(); };
+$('updBtn').onclick = openUpdate; $('updEdit').onclick = openUpdate; $('updLater').onclick = () => $('upd').close();
+$('updGo').onclick = async () => {
+  $('updSaid').textContent = ''; $('updGo').disabled = true;
+  try { await post('/api/update', {}); } catch (e) { $('updSaid').textContent = e.status ? e.message : 'Desk Mixer didn’t answer.'; $('updGo').disabled = false; }
+};
+
+// ---- Start and stop, with a timer
+let air = {state: '', since: 0, from: 0}, airWait = 0, airSaid = '', airHint = 0;
+const airSays = (t, ms) => { airSaid = t; clearTimeout(airHint); if (ms) airHint = setTimeout(() => { airSaid = ''; if (state) render(); }, ms); };
+function renderAir() {
+  const sl = state.streamlabs, l = sl.status === 'on' && sl.live || null, st = l ? l.state : '', running = st === 'live' || st === 'reconnecting', shown = layout.extras.includes('go'), b = $('airBtn');
+  if (st !== air.state) { airWait = 0; if (st !== 'offline') airSays(''); }
+  if (l && l.trouble) airWait = 0;
+  if (running && (l.since !== air.since || !air.from)) syncAir(l.since);
+  air.state = st; $('airBox').hidden = !shown && !edit;
+  const word = edit ? (shown ? 'Hide' : 'Show') + ' start/stop' : !l ? 'Not connected' : st === 'offline' ? 'Go live' : st === 'starting' ? 'Going live…' : st === 'ending' ? 'Ending…' : 'End';
+  const key = edit + word + running;
+  if (b.dataset.key !== key) {
+    b.dataset.key = key; const w = document.createElement('span'), time = document.createElement('output'); w.textContent = word; time.id = 'airTime';
+    b.replaceChildren(edit ? svg(EYE) : document.createElement('i'), ...(running && !edit ? [time, w] : [w]));
+  }
+  b.classList.toggle('onair', running && !edit); b.classList.toggle('on', shown); b.disabled = !edit && (!l || st === 'ending' || airWait > 0);
+  b.setAttribute('aria-label', edit ? word + ' button' : st === 'offline' ? 'Go live' : running ? 'End stream' : word);
+  const said = edit ? '' : airSaid || l && l.trouble || (st === 'reconnecting' ? 'Reconnecting…' : '');
+  $('airNote').hidden = !said || !shown; $('airNote').textContent = said; $('airNote').style.translate = '';
+  if (!$('airNote').hidden) { const r = $('airNote').getBoundingClientRect(), w = document.documentElement.clientWidth; $('airNote').style.translate = Math.max(0, 16 - r.left) - Math.max(0, r.right - w + 16) + 'px 0'; } // keep it on the screen
+  tickAir();
+}
+async function syncAir(since) { // the PC says how long it has been, because an iPad's clock can differ from it
+  air.since = since; air.from = air.from || performance.now();
+  try { const a = await (await fetch('/api/live')).json(); air.from = performance.now() - a.ms; tickAir(); } catch (e) { air.from = 0; }
+}
+function tickAir() {
+  const on = air.state === 'live' || air.state === 'reconnecting', t = $('airTime'); if (!on) { air.from = 0; return; } if (!t) return;
+  const s = Math.max(0, Math.floor((performance.now() - air.from) / 1000)), two = n => String(n).padStart(2, '0');
+  t.textContent = Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) + ':' + two(s % 60);
+}
+setInterval(tickAir, 500);
+async function airGo() {
+  const on = air.state === 'offline', turn = ++airWait; airSays(''); render();
+  try { await post('/api/live', {on}); } catch (e) { airWait = 0; airSays(e.status ? e.message : 'Desk Mixer didn’t answer.', 6000); return render(); }
+  setTimeout(() => { if (airWait !== turn) return; airWait = 0; airSays('Nothing has changed yet. Streamlabs may be asking you to confirm on its PC.', 12000); render(); }, 10000);
+}
+{ // A tap or a swipe does nothing: the button has to be held for a second.
+  const b = $('airBtn'); let timer = 0, x = 0, y = 0, held = false;
+  const stop = () => { clearTimeout(timer); timer = 0; b.classList.remove('holding'); };
+  b.addEventListener('pointerdown', e => { if (edit || e.button !== 0 || b.disabled || !e.isPrimary) return; stop(); held = false; x = e.clientX; y = e.clientY; const was = air.state; b.classList.add('holding'); timer = setTimeout(() => { stop(); held = true; if (air.state === was && !b.disabled) airGo(); }, 1000); });
+  b.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x, e.clientY - y) > 14) stop(); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave', 'blur']) b.addEventListener(n, stop);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', e => { // keyboards and screen readers can't hold, so they get a question instead
+    if (edit) { extra('go', !layout.extras.includes('go')); undo = null; resetLabel(); save(); return render(); }
+    if (e.detail !== 0 || e.pointerType) { if (!airWait && !held) { airSays(air.state === 'offline' ? 'Hold for a second to go live.' : 'Hold for a second to ' + (air.state === 'starting' ? 'cancel.' : 'end the stream.'), 2500); render(); } return; }
+    const off = air.state === 'offline'; $('haa').textContent = off ? 'Go live now?' : 'End the stream?'; $('airYes').textContent = off ? 'Go live' : 'End stream'; $('airAsk').dataset.was = air.state; $('airAsk').showModal(); $('airNo').focus();
+  });
+  $('airNo').onclick = () => $('airAsk').close();
+  $('airYes').onclick = () => { $('airAsk').close(); if (air.state === $('airAsk').dataset.was) airGo(); };
+}
+
+// ---- Chat
+let naming = false;
+const chatLog = $('chatLog'), CHAT_KEEP = 120; let following = true;
+function renderChat() {
+  const c = state.chat || {status: 'setup'}, form = c.status === 'setup' || naming; $('chatForm').hidden = !form; chatLog.hidden = form; $('chat').inert = edit;
+  const t = form ? '' : c.status === 'connecting' ? 'Connecting to ' + c.channel + '’s chat…' : c.status === 'missing' ? 'Twitch has no chat called “' + c.channel + '”. Change it with Customize, then Channel.' : chatLog.childElementCount ? '' : 'Connected. Messages show up here.';
+  $('chatAuto').hidden = !c.auto; $('chatAuto').textContent = 'Use ' + c.auto + ' from Streamlabs';
+  $('chatNote').textContent = t; $('chatNote').hidden = !t; if (form) $('chatNew').hidden = true;
+}
+function addChat(items) {
+  for (const m of items) {
+    if (m.clear) { chatLog.replaceChildren(); continue; }
+    if (m.gone || m.goneUser) { for (const p of [...chatLog.children]) if (m.gone ? p.dataset.id === m.gone : p.dataset.login === m.goneUser) p.remove(); continue; }
+    if (m.id && [...chatLog.children].some(p => p.dataset.id === m.id)) continue; // sent again after a reconnect
+    const p = document.createElement('p'); p.dataset.id = m.id || ''; p.dataset.login = m.login || '';
+    if (m.event !== undefined) { p.className = 'event'; p.textContent = m.event + (m.text ? ' “' + m.text + '”' : ''); }
+    else {
+      const role = {host: 'Host', mod: 'Mod', vip: 'VIP'}[m.role]; if (role) { const i = document.createElement('i'); i.textContent = role; p.append(i); }
+      const b = document.createElement('b'); b.textContent = m.name; b.style.color = 'color-mix(in srgb,' + (/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#b98cff') + ' 62%,#fff)'; p.append(b, ': ' + m.text);
+    }
+    chatLog.append(p);
+  }
+  if (following) { while (chatLog.childElementCount > CHAT_KEEP) chatLog.firstChild.remove(); chatLog.scrollTop = chatLog.scrollHeight; }
+  else $('chatNew').hidden = false;
+  if (state) renderChat();
+}
+chatLog.addEventListener('scroll', () => { following = chatLog.scrollHeight - chatLog.clientHeight - chatLog.scrollTop < 40; if (following) $('chatNew').hidden = true; }, {passive: true});
+new ResizeObserver(() => { if (following) chatLog.scrollTop = chatLog.scrollHeight; }).observe(chatLog);
+$('chatNew').onclick = () => { following = true; chatLog.scrollTop = chatLog.scrollHeight; $('chatNew').hidden = true; };
+const joinChat = async name => {
+  $('chatErr').hidden = true;
+  try { await post('/api/chat', {channel: name}); naming = false; $('chatName').blur(); render(); }
+  catch (x) { $('chatErr').textContent = x.status ? x.message : 'Desk Mixer didn’t answer.'; $('chatErr').hidden = false; }
+};
+$('chatForm').onsubmit = e => { e.preventDefault(); joinChat($('chatName').value); };
+$('chatAuto').onclick = () => joinChat('');
+
+// ---- Music
+const PLAY = '<path d="M7 4.500v15l12-7.500z"/>', PAUSE = '<path d="M8 5v14M16 5v14"/>';
+$('mBack').append(svg('<path d="M18 5v14l-10-7zM6 5v14"/>')); $('mNext').append(svg('<path d="M6 5v14l10-7zM18 5v14"/>'));
+let songHold = 0, songOn = false;
+function renderMusic() {
+  const m = state.music || {status: 'off'}, on = m.status === 'on';
+  if (performance.now() > songHold) songOn = on && m.playing;
+  $('songTitle').textContent = !on ? 'Nothing playing' : m.title || m.player || 'Unknown song'; $('songBy').textContent = !on ? 'Start a song on the PC' : m.artist || (m.title ? m.player : '');
+  $('song').title = on ? [m.title, m.artist, m.player].filter(Boolean).join(' · ') : '';
+  const b = $('mPlay'), art = songOn ? 'pause' : 'play';
+  if (b.dataset.art !== art) { b.dataset.art = art; b.replaceChildren(svg(songOn ? PAUSE : PLAY)); b.setAttribute('aria-label', songOn ? 'Pause' : 'Play'); }
+  for (const id of ['mPlay', 'mBack', 'mNext']) $(id).disabled = !on;
+  $('music').inert = edit;
+}
+function song(what) {
+  if (what === 'toggle') { songOn = !songOn; songHold = performance.now() + 1500; render(); setTimeout(() => state && render(), 1600); }
+  post('/api/music', {do: what}).catch(() => { songHold = 0; if (state) render(); });
+}
+$('mPlay').onclick = () => song('toggle'); $('mBack').onclick = () => song('back'); $('mNext').onclick = () => song('next');
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { air.from = 0; if (state) render(); } });
+
+// Whole sections can be hidden and moved too.
+const SECTIONS = [['scenes', 'Streamlabs scenes'], ['secMic', 'Microphone'], ['secOut', 'Main volume'], ['secChat', 'Chat'], ['secTalk', 'Talk to'], ['secDiscord', 'Discord'], ['secMusic', 'Music'], ['secStream', 'Stream audio'], ['secApps', 'Apps'], ['others', 'Other devices']];
+for (const [id, label] of SECTIONS) {
+  const el = $(id), tools = document.createElement('div'); tools.className = 'sec';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'hideSec';
+  b.addEventListener('click', () => toggle('section:' + id));
+  if (el.parentNode.id === 'desk') { el.dataset.item = id; tools.append(makeGrip(el, 'section', label + ' section')); }
+  tools.append(b);
+  if (id === 'secChat') {
+    const m = document.createElement('button'); m.type = 'button'; m.textContent = 'Channel'; m.setAttribute('aria-label', 'Change the chat channel');
+    m.addEventListener('click', () => { extra('chat', true); save(); naming = true; setEdit(false); $('chatName').value = state.chat && state.chat.channel || ''; }); tools.append(m);
+  }
+  if (id === 'secTalk') {
+    const m = document.createElement('button'); m.type = 'button'; m.id = 'talkMicBtn'; m.textContent = 'Mic'; m.setAttribute('aria-label', 'Choose the mic for Talk to');
+    m.addEventListener('click', () => pickMic(null)); tools.append(m);
+  }
+  if (id === 'scenes') {
+    const m = document.createElement('button'); m.type = 'button'; m.id = 'sceneSide';
+    m.addEventListener('click', () => { layout.scenesLast = !layout.scenesLast; undo = null; resetLabel(); save(); render(); m.scrollIntoView({block: 'center'}); });
+    tools.append(m);
+  }
+  el.querySelector('.head').append(tools);
+}
+function renderSections() {
+  for (const [id, label] of SECTIONS) {
+    const off = isHidden('section:' + id), b = $(id).querySelector('.hideSec');
+    $(id).classList.toggle('off', off); $(id).classList.toggle('gone', off && !edit);
+    b.replaceChildren(svg(EYE), off ? 'Show' : 'Hide'); b.setAttribute('aria-label', (off ? 'Show ' : 'Hide ') + label + ' section');
+  }
+  $('sceneSide').textContent = layout.scenesLast ? 'Move above faders' : 'Move below faders';
+  document.body.classList.toggle('scenesLast', layout.scenesLast);
+  const box = $('desk'), want = sorted('section', movable(box).map(e => ({id: e.id}))).map(o => $(o.id));
+  if (want.some((e, i) => box.children[i] !== e)) want.forEach(e => box.append(e));
+}
+
+function render() {
+  if (dragging || !state || !state.streamlabs) return; // nothing moves under your finger
+  renderSections();
+  renderScenes(state.streamlabs);
+  renderDiscord(state.discord || {status: 'setup'});
+  renderTalk(); renderAir(); renderUpdate(); renderMusic(); renderChat();
+  const a = state.audio;
+  if (!a.ready) return;
+  strips.forEach(s => s.used = false);
+  devices('mic', a.mics, 'mainMic', 'moreMics', 'micNote', 'microphone');
+  devices('out', a.outputs, 'mainOut', 'moreOuts', 'outNote', 'output');
+  const sl = state.streamlabs, stream = sorted('str', sl.status === 'on' && sl.sources || []), heard = stream.filter(d => !isHidden('str:' + d.id));
+  $('strNote').hidden = edit ? stream.length > 0 : heard.length > 0;
+  $('strNote').textContent = stream.length ? 'All hidden. Choose Customize to bring them back.' : sl.status === 'on' ? 'No audio in this scene.' : 'Shows up when Streamlabs Desktop is connected.';
+  fillRows($('stream'), 'str', edit ? stream : heard);
+  const apps = sorted('app', a.apps), shown = apps.filter(d => !isHidden('app:' + d.id)), away = apps.length - shown.length;
+  $('appNote').hidden = edit || shown.some(x => x.id !== 'system');
+  $('appNote').textContent = away ? away + (away > 1 ? ' apps are' : ' app is') + ' hidden. Choose Customize to bring ' + (away > 1 ? 'them' : 'it') + ' back.' : 'The next app that plays sound shows up here';
+  fillRows($('apps'), 'app', edit ? apps : shown);
+  strips.forEach((s, k) => { if (!s.used) strips.delete(k); });
+  fit();
+}
+
+// Fit everything on a wide screen, so the page never has to scroll under a finger that is moving a fader.
+const touch = matchMedia('(pointer:coarse)'), standalone = navigator.standalone === true || matchMedia('(display-mode:standalone)').matches;
+let fitted = '';
+function fit() {
+  const wide = innerWidth >= 740, root = document.documentElement.classList, body = document.body.classList, desk = $('desk'), keys = $('sceneList');
+  const rest = $('moreMics').querySelectorAll('.strip').length + $('moreOuts').querySelectorAll('.strip').length;
+  $('othersBtn').hidden = !wide || edit || !rest || isHidden('section:others');
+  $('othersBtn').textContent = 'Other devices (' + rest + ')';
+  if ($('othersBox').open && !rest) $('othersBox').close();
+  const count = keys.children.length;
+  const now = [innerWidth, innerHeight, edit, count, $('slBtn').hidden, $('scenes').className, $('sceneNote').hidden, $('notice').hidden, $('appNote').hidden, touch.matches,
+    layout.scenesLast, $('othersBtn').hidden, ...[...desk.children].map(e => e.className + e.querySelectorAll('.strip').length)].join();
+  if (now === fitted) return;
+  fitted = now;
+  const was = [desk.scrollLeft, keys.scrollLeft];
+  body.remove('short', 'tight', 'slim'); root.remove('locked', 'swipe'); $('deskWrap').classList.remove('paged');
+  desk.style.removeProperty('--tall'); desk.style.removeProperty('--chan');
+  const swipe = wide && !edit && touch.matches;
+  body.toggle('app', standalone && wide); body.toggle('lean', standalone && $('slBtn').hidden && wide && !edit && !layout.scenesLast && !isHidden('section:scenes'));
+  if (wide && !edit) {
+    const spare = 16 + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0);
+    const room = () => {
+      const b = [...desk.querySelectorAll('.bank, .voice')].find(e => e.offsetWidth); if (!b) return 476;
+      const under = layout.scenesLast ? $('scenes').offsetHeight + 28 : 0;
+      return innerHeight - (b.getBoundingClientRect().top + scrollY) - under - spare;
+    };
+    // Touch: scenes are always one row. If they don't all fit, the rest is a swipe away with half a key showing.
+    if (swipe) {
+      root.add('swipe');
+      const w = keys.parentNode.clientWidth, least = 146, gap = 12, fits = Math.max(1, Math.floor((w + gap) / (least + gap)));
+      keys.style.setProperty('--cols', count <= fits ? 'repeat(' + fits + ',minmax(0,1fr))' : 'repeat(' + count + ',' + Math.floor((w - (fits - 1) * gap) / (fits - .5)) + 'px)');
+    }
+    let h = room();
+    if (h < 476 || swipe) { body.add('short'); h = room(); }
+    const tall = Math.max(270, Math.min(600, Math.floor(h)));
+    desk.style.setProperty('--tall', tall + 'px'); body.toggle('tight', tall < 420);
+    let w = body.contains('short') ? 118 : 136;
+    const least = swipe ? 110 : 92;
+    desk.style.setProperty('--chan', w + 'px');
+    while (w > least && desk.scrollWidth > desk.clientWidth) { w -= 4; body.toggle('slim', w < 114); desk.style.setProperty('--chan', w + 'px'); }
+    if (!swipe && desk.scrollWidth > desk.clientWidth) $('deskWrap').classList.add('paged');
+    if (h >= 270) { root.add('locked'); scrollTo(0, 0); }
+  }
+  desk.scrollLeft = was[0]; keys.scrollLeft = was[1]; turns();
+}
+function turns() {
+  for (const e of [$('desk'), $('sceneList')]) {
+    const left = e.scrollWidth - e.clientWidth - e.scrollLeft;
+    e.classList.toggle('before', e.scrollLeft > 8); e.classList.toggle('after', left > 8);
+  }
+  const d = $('desk'), over = !edit && innerWidth >= 740 && d.scrollWidth - d.clientWidth > 8; // arrows are for a mouse
+  $('turnBack').hidden = !over || d.scrollLeft < 8; $('turnOn').hidden = !over || d.scrollWidth - d.clientWidth - d.scrollLeft < 8;
+}
+$('sceneList').addEventListener('scroll', turns, {passive: true});
+// A finger moving up or down on the locked page does nothing at all, not even coast.
+let first = null;
+document.addEventListener('touchstart', e => { first = e.touches.length === 1 ? e.touches[0] : null; }, {passive: true});
+document.addEventListener('touchmove', e => {
+  if (!first || !e.cancelable || !document.documentElement.classList.contains('locked') || document.querySelector('dialog[open]')) return;
+  if (e.target.closest && e.target.closest('#chatLog')) return; // chat scrolls inside its own box
+  const t = e.touches[0]; if (Math.abs(t.clientY - first.clientY) >= Math.abs(t.clientX - first.clientX)) e.preventDefault();
+}, {passive: false});
+$('turnBack').append(svg('<path d="M15 5l-7 7 7 7"/>')); $('turnOn').append(svg('<path d="M9 5l7 7-7 7"/>'));
+$('turnBack').onclick = () => $('desk').scrollBy({left: -$('desk').clientWidth * .8, behavior: calm.matches ? 'auto' : 'smooth'});
+$('turnOn').onclick = () => $('desk').scrollBy({left: $('desk').clientWidth * .8, behavior: calm.matches ? 'auto' : 'smooth'});
+$('desk').addEventListener('scroll', turns, {passive: true});
+addEventListener('resize', () => { if (state && !dragging) fit(); });
+
+// ---- Fix audio
+const item = (text, level) => { const li = document.createElement('li'); li.textContent = text; if (level !== 'ok') li.className = level; return li; };
+function showReport(p) {
+  $('fixLines').replaceChildren(...p.lines.map(l => item(l.text, l.level)));
+  const pick = p.outputs.find(o => o.def);
+  $('fixOut').replaceChildren(...p.outputs.map(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.name; e.selected = o === pick; return e; }));
+  $('fixAuto').checked = p.auto; $('fixAutoText').textContent = p.voicemeeter ? 'Reconnect Voicemeeter by itself when its output comes back' : 'Switch back by itself when my usual output comes back'; $('fixVm').hidden = !p.missing;
+}
+let fixing = false;
+async function fix(body, waiting) {
+  if (fixing) return;
+  fixing = true; const all = [...$('fixBox').querySelectorAll('button:not(#fixClose),select,input')]; all.forEach(e => e.disabled = true);
+  if (waiting) { $('fixSaid').hidden = false; $('fixSaid').replaceChildren(item(waiting, 'wait')); }
+  try {
+    const a = body ? await post('/api/fix', body) : {said: null, report: await (await fetch('/api/fix')).json()};
+    if (a.report.error) throw new Error(a.report.error);
+    if (a.said) { $('fixSaid').replaceChildren(...a.said.map(t => item(t, /wasn’t|wasn't|wouldn't|didn't answer|didn't start|never reached|nothing to play/.test(t) ? 'bad' : 'ok'))); $('fixSaid').hidden = !a.said.length; }
+    showReport(a.report);
+  } catch (e) { $('fixSaid').hidden = false; $('fixSaid').replaceChildren(item('Desk Mixer didn’t answer. Give it a few seconds, then close this and open it again.', 'bad')); }
+  all.forEach(e => e.disabled = false); fixing = false;
+}
+$('fixBtn').onclick = () => { $('fixSaid').hidden = true; if (!fixing) $('fixLines').replaceChildren(item('Checking…', 'wait')); $('fixBox').showModal(); $('fixRun').focus(); fix(); };
+$('fixClose').onclick = () => $('fixBox').close();
+$('fixBox').addEventListener('click', e => { if (e.target === $('fixBox')) $('fixBox').close(); });
+$('fixRun').onclick = () => fix({action: 'run'}, 'Fixing…');
+$('fixTest').onclick = () => fix({action: 'test'}, 'Playing a test sound…');
+$('fixWindows').onclick = () => fix({action: 'windows'}, 'Approve the prompt on the PC…');
+$('fixOut').onchange = () => fix({action: 'output', id: $('fixOut').value}, 'Switching…');
+$('fixVm').onclick = () => fix({action: 'voicemeeter'}, 'Switching Voicemeeter…');
+$('fixAuto').onchange = () => fix({action: 'auto', on: $('fixAuto').checked});
+
+$('othersBtn').onclick = () => { for (const id of ['moreMics', 'moreOuts']) { $(id).open = true; $('othersList').append($(id)); } $('othersBox').showModal(); };
+$('othersClose').onclick = () => $('othersBox').close();
+$('othersBox').addEventListener('click', e => { if (e.target === $('othersBox')) $('othersBox').close(); });
+$('othersBox').addEventListener('close', () => { for (const id of ['moreMics', 'moreOuts']) { $(id).open = false; $('others').append($(id)); } });
+
+function setEdit(on) {
+  if (dragging) return;
+  edit = on; undo = null; resetLabel();
+  document.body.classList.toggle('edit', on); $('editBar').hidden = !on;
+  $('editBtn').textContent = on ? 'Done' : 'Customize'; $('editBtn').setAttribute('aria-pressed', on);
+  render();
+}
+$('editBtn').onclick = () => setEdit(!edit);
+$('doneBtn').onclick = () => { setEdit(false); $('editBtn').focus({preventScroll: true}); };
+$('resetBtn').onclick = () => { const back = undo; undo = back ? null : JSON.parse(JSON.stringify(layout)); useLayout(back); resetLabel(); save(); render(); };
+addEventListener('keydown', e => { if (e.key === 'Escape' && edit && !document.querySelector('dialog[open]')) setEdit(false); });
+
+// Level history across the top, and the light in the room. Both follow the real sound.
+const ribbon = $('ribbon'), ink = ribbon.getContext('2d'), calm = matchMedia('(prefers-reduced-motion:reduce)');
+const STEP = 60, trail = []; let now = {level: 0, colour: '#5fc9e8'}, running = false, last = 0;
+function light() {
+  let loud = null, level = 0;
+  strips.forEach(s => {
+    if (s.kind === 'mic' || s.isMic || s.muted) return;
+    level = Math.max(level, s.meter);
+    if (s.kind === 'app' && s.meter > 8 && (!loud || s.meter > loud.meter)) loud = s;
+  });
+  now = {level: level / 100, colour: loud ? loud.colour : now.colour};
+  const aura = $('aura').style;
+  aura.opacity = .16 + now.level * .34;
+  if (loud) aura.setProperty('--glow', loud.colour);
+  if (level > 0 && !running && !calm.matches) { running = true; last = performance.now(); requestAnimationFrame(draw); }
+}
+function draw(t) {
+  const w = ribbon.clientWidth, h = ribbon.clientHeight, dpr = Math.min(2, devicePixelRatio || 1), gap = 7, max = Math.ceil(w / gap) + 2;
+  if (ribbon.width !== Math.round(w * dpr)) { ribbon.width = Math.round(w * dpr); ribbon.height = Math.round(h * dpr); }
+  if (t - last > 1000) last = t;
+  while (t - last >= STEP) { last += STEP; trail.unshift(now); if (trail.length > max) trail.length = max; }
+  ink.setTransform(dpr, 0, 0, dpr, 0, 0); ink.clearRect(0, 0, w, h);
+  const slide = (t - last) / STEP * gap;
+  let alive = false;
+  for (let i = 0; i < trail.length; i++) {
+    const p = trail[i]; if (!p.level) continue;
+    alive = true;
+    const bar = Math.max(3, p.level * p.level * h * .82), x = w - i * gap - slide;
+    ink.globalAlpha = .16 + .5 * (1 - i / max); ink.fillStyle = p.colour;
+    ink.fillRect(x, (h - bar) / 2, 4, bar);
+  }
+  if (alive || now.level) requestAnimationFrame(draw); else running = false;
+}
+
+async function connect() {
+  if (events) events.close();
+  if (!edit) await loadLayout();
+  if (events) events.close();
+  lastBeat = Date.now();
+  events = new EventSource('/api/events');
+  const beat = () => { lastBeat = Date.now(); notice(''); };
+  events.addEventListener('state', e => { beat(); state = JSON.parse(e.data); if (state.streamlabs) { render(); greet(); } });
+  events.addEventListener('meters', e => {
+    beat(); const m = JSON.parse(e.data);
+    meters = m; strips.forEach(showLevel); light();
+  });
+  events.addEventListener('chat', e => { beat(); addChat(JSON.parse(e.data)); });
+  events.addEventListener('ping', beat);
+  events.onerror = lost;
+}
+async function lost() {
+  notice('Lost the connection. Check that Desk Mixer is running on your PC.');
+  if (events.readyState !== EventSource.CLOSED) return; // the browser is already retrying
+  try { await pair(); } catch (e) { if (e.status === 403) { notice('This device isn’t paired any more. Scan a new code from Desk Mixer on your PC.'); return; } }
+  setTimeout(connect, 2000);
+}
+setInterval(() => { if (events && events.readyState !== EventSource.CLOSED && Date.now() - lastBeat > 12000) { notice('Lost the connection. Reconnecting…'); connect(); } }, 3000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && events && Date.now() - lastBeat > 3000) connect(); });
+
+function pair() { return local ? Promise.resolve() : location.hash.length > 1 ? post('/api/pair', {key: location.hash.slice(1)}) : Promise.resolve(); }
+
+async function phone(change) {
+  $('phoneErr').hidden = true;
+  let p;
+  try { p = change === undefined ? await (await fetch('/api/phone')).json() : await post('/api/phone', {on: change}); }
+  catch (e) { $('phoneErr').textContent = e.message || 'That didn’t work. Try again.'; $('phoneErr').hidden = false; return; }
+  $('phoneOff').hidden = p.on; $('phoneOn').hidden = !p.on;
+  $('phoneToggle').textContent = p.on ? 'Turn off access' : 'Turn on access';
+  $('phoneToggle').dataset.on = p.on ? 1 : '';
+  $('qr').hidden = !p.urls.length;
+  if (p.on && !p.urls.length) { $('phoneErr').textContent = 'This PC isn’t on a network. Connect it, then open this again.'; $('phoneErr').hidden = false; }
+  $('qr').replaceChildren(); $('links').replaceChildren();
+  if (p.on && p.urls.length) {
+    const q = qrcode(0, 'M'); q.addData(p.urls[0]); q.make(); $('qr').innerHTML = q.createSvgTag({cellSize: 4, margin: 0, scalable: true});
+    for (const u of p.urls) { const li = document.createElement('li'); li.textContent = u; $('links').append(li); }
+  }
+}
+if (local) {
+  const dErr = t => { $('dcErr').textContent = t; $('dcErr').hidden = !t; };
+  $('dSetup').onclick = () => { const id = state.discord && state.discord.app || ''; $('dcId').value = id; $('dcSecret').value = ''; $('dcSecret').placeholder = id ? 'Saved. Leave empty to keep it' : ''; $('dcRemove').hidden = !id; dErr(''); $('dc').showModal(); };
+  $('dcClose').onclick = () => $('dc').close();
+  const setup = async body => { try { await post('/api/discord/setup', body); $('dcSecret').value = ''; $('dc').close(); } catch (x) { dErr(x.status ? x.message : 'Desk Mixer isn’t responding. Check that it’s running.'); } };
+  $('dcRemove').onclick = () => setup({id: ''});
+  $('dcForm').onsubmit = e => { e.preventDefault(); $('dcId').value.trim() ? setup({id: $('dcId').value, secret: $('dcSecret').value}) : dErr('Enter the Client ID.'); };
+  const where = () => $('slForm').elements.where, err = t => { $('slErr').textContent = t; $('slErr').hidden = !t; };
+  const shown = () => { $('slThere').hidden = where().value !== 'there'; };
+  $('slBtn').hidden = false;
+  $('slBtn').onclick = () => { const h = state && state.streamlabs ? state.streamlabs.host || '' : ''; where().value = h ? 'there' : 'here'; $('slHost').value = h; $('slToken').value = ''; $('slToken').placeholder = h ? 'Saved. Leave empty to keep it' : '';
+    const mic = state && state.streamlabs && state.streamlabs.micLink || ''; $('slMic').value = ''; $('slMic').placeholder = mic ? 'Saved. Leave empty to keep it' : 'http://192.168.1.20:8771/#…';
+    $('slMicNote').textContent = {'': 'Shows your mic, Discord and other channels moving on Stream audio. Run Desk Mixer on that PC, choose Phone or iPad, turn on access, and paste its link here.', on: 'Levels: connected. Type - to remove it.', connecting: 'Levels: connecting…', off: 'Levels: can’t reach Desk Mixer on that PC. Check that it’s running.', denied: 'Levels: that PC no longer accepts the link. Paste its new one.'}[mic]; err(''); shown(); $('sl').showModal(); };
+  $('slForm').onchange = shown;
+  $('slClose').onclick = () => $('sl').close();
+  $('slForm').onsubmit = async e => {
+    e.preventDefault(); const there = where().value === 'there';
+    if (there && !$('slHost').value.trim()) return err('Enter the other PC’s IP address.');
+    try { await post('/api/streamlabs', there ? {host: $('slHost').value, token: $('slToken').value, mic: $('slMic').value} : {host: ''}); $('slToken').value = ''; $('slMic').value = ''; $('sl').close(); }
+    catch (x) { err(x.status ? x.message : 'Desk Mixer isn’t responding. Check that it’s running.'); }
+  };
+  // First-time questions: hide what isn't used, then open the setup windows for what is, one after the other.
+  const once = id => new Promise(r => $(id).addEventListener('close', r, {once: true}));
+  const wheres = () => { $('useWhere').hidden = !$('useSl').checked; };
+  hello = again => {
+    const has = id => again && !isHidden('section:' + id);
+    $('useSl').checked = has('scenes') || has('secStream'); $('useAir').checked = layout.extras.includes('go'); $('useCh').checked = layout.extras.includes('chat'); $('useMu').checked = layout.extras.includes('music'); $('useDc').checked = has('secDiscord'); $('usePh').checked = false;
+    $('helloForm').elements.at.value = state.streamlabs.host ? 'there' : 'here'; wheres(); $('hello').showModal();
+  };
+  const welcomed = () => post('/api/welcome', {}).catch(() => {});
+  $('helloForm').onchange = wheres;
+  $('helloBtn').hidden = false; $('helloBtn').onclick = () => { setEdit(false); hello(true); };
+  $('helloSkip').onclick = () => $('hello').close();
+  $('hello').addEventListener('close', welcomed);
+  $('helloForm').onsubmit = async e => {
+    e.preventDefault();
+    const sl = $('useSl').checked, dc = $('useDc').checked, ph = $('usePh').checked, there = $('helloForm').elements.at.value === 'there', host = state.streamlabs.host;
+    const show = {scenes: sl, secStream: sl, secDiscord: dc, secTalk: sl && dc};
+    layout.hidden = [...layout.hidden.filter(k => !(k.slice(8) in show && k.startsWith('section:'))), ...Object.keys(show).filter(k => !show[k]).map(k => 'section:' + k)];
+    extra('go', sl && $('useAir').checked); extra('music', $('useMu').checked); extra('chat', $('useCh').checked);
+    undo = null; resetLabel(); save(); render(); $('hello').close();
+    if (sl && !there && host) await post('/api/streamlabs', {host: ''}).catch(() => {});
+    if (sl && there && !host) { const done = once('sl'); $('slBtn').onclick(); $('slForm').elements.where.value = 'there'; shown(); await done; }
+    if (dc && state.discord && state.discord.status === 'setup') { const done = once('dc'); $('dSetup').onclick(); await done; }
+    if (ph) { const done = once('phone'); await $('phoneBtn').onclick(); await done; }
+  };
+  $('phoneBtn').hidden = false;
+  $('phoneBtn').onclick = async () => { await phone(); $('phone').showModal(); };
+  $('phoneClose').onclick = () => $('phone').close();
+  $('phoneToggle').onclick = () => phone(!$('phoneToggle').dataset.on);
+}
+pair().then(connect, e => e.status === 403 ? notice('This device isn’t paired. Scan a new code from Desk Mixer on your PC.') : (connect(), 0));
+</script>
+</body>
+</html>

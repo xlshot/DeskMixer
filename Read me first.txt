@@ -1,0 +1,32 @@
+DESK MIXER
+
+Volume for every app on your PC, plus your mic, Streamlabs scenes and Discord mute,
+from this PC or from a phone or iPad on the same network.
+Needs Windows 10 or 11. Streamlabs, Discord and Voicemeeter are all optional.
+
+Extras you can turn on under Customize: a button to start and stop your stream with a
+timer, Twitch chat, and music controls.
+
+INSTALL
+1. Right-click the zip and choose Extract All. Don't run Setup from inside the zip.
+2. Open the extracted folder and double-click Setup.
+3. Windows may show a blue "Windows protected your PC" box, because Desk Mixer isn't
+   signed by a registered company. If you trust the person who sent it to you, choose
+   More info, then Run anyway. If you're not sure, ask them first.
+4. Desk Mixer opens in your browser and asks what you use.
+
+Setup builds the app on your own PC from the source code in the "files" folder, so you
+can read exactly what it does. It doesn't need an administrator.
+
+GOOD TO KNOW
+- To start it with Windows, right-click its icon by the clock and tick Start with Windows.
+- The Phone or iPad code lets anyone on your network who has it control the mixer.
+  Keep it private. Turning access off and on again makes a new code.
+- Discord needs a one-time setup of a few minutes. Desk Mixer shows you the steps.
+- Your settings stay on your PC. Streamlabs and Discord sign-in details are encrypted.
+- Go live and end stream need the button held for a second, so a tap can't do it.
+- Twitch chat is read only. It is only contacted if you turn chat on.
+- When a new version is out, an Update button appears at the top. It updates in about a
+  minute and keeps your settings. Desk Mixer asks GitHub a few times a day whether there
+  is one. To stop that, right-click its icon by the clock and untick Check for updates.
+- To remove it, double-click Uninstall.

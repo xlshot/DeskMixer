@@ -1,0 +1,51 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install it the way a user's update does
+        run: |
+          cmd /d /c "Setup.bat /update"
+          if ($LASTEXITCODE -ne 0) { Get-Content "$env:LOCALAPPDATA\DeskMixer\build.txt"; exit 1 }
+      - name: Check that it runs and shows the right version
+        run: |
+          $source = Get-Content files/DeskMixer.cs -Raw
+          if ($source -notmatch 'AssemblyVersion\("(\d+)\.(\d+)\.') { throw "No version found" }
+          $version = "$($Matches[1]).$($Matches[2])"
+          "VERSION=$version" >> $env:GITHUB_ENV
+          Start-Sleep 5
+          $port = Get-Content "$env:LOCALAPPDATA\DeskMixer\port.txt"
+          $page = Invoke-WebRequest "http://localhost:$port/" -TimeoutSec 10
+          if ($page.Content -notmatch 'Desk Mixer') { throw "The page didn't load" }
+          $events = curl.exe -s -N -m 5 "http://localhost:$port/api/events"
+          if (-not ($events -match ('"current":"' + [regex]::Escape($version) + '"'))) { throw "The running version isn't $version" }
+          Get-Content "$env:LOCALAPPDATA\DeskMixer\log.txt" -ErrorAction SilentlyContinue
+          exit 0
+      - name: Publish, if this version is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "v$env:VERSION"
+          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($tags -contains $tag) { "$tag is already out. Change AssemblyVersion to release again."; exit 0 }
+          $log = Get-Content CHANGELOG.md -Raw
+          if ($log -notmatch ('(?ms)^## ' + [regex]::Escape($env:VERSION) + '\s*?\r?\n(.*?)(?=^## |\z)')) { throw "Add a '## $env:VERSION' section to CHANGELOG.md first" }
+          Set-Content notes.md $Matches[1].Trim()
+          New-Item DeskMixer -ItemType Directory | Out-Null
+          Copy-Item Setup.bat, Uninstall.bat, 'Read me first.txt', files DeskMixer -Recurse
+          Compress-Archive DeskMixer DeskMixer-Setup.zip
+          gh release create $tag DeskMixer-Setup.zip --title "Desk Mixer $env:VERSION" --notes-file notes.md --target $env:GITHUB_SHA
+          exit $LASTEXITCODE
