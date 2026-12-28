@@ -37,6 +37,8 @@ h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-b
 .phone{border:7px solid #20262d;border-radius:30px;background:#20262d;box-shadow:0 20px 60px rgba(0,0,0,.7);display:block}
 .stage .phone{position:absolute;right:0;bottom:-34px;width:44%;height:auto}
 .tablet{border:14px solid #20262d;border-radius:28px;background:#20262d;box-shadow:0 20px 60px rgba(0,0,0,.55);display:block;width:100%}
+video.tablet{height:auto;aspect-ratio:auto 1280/800}
+.film{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin:14px 0 0}.film .btn{margin:0;padding:10px 20px;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
 section{padding:56px 0}
 h2{font-size:clamp(26px,4vw,36px);line-height:1.25;margin:0 0 10px;letter-spacing:-.01em}
 .sub{color:var(--mute);margin:0 0 30px;max-width:680px}
@@ -86,13 +88,12 @@ footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
   </div>
 </header>
 
-<section>
-  <div class="wrap split wide">
-    <div class="txt">
-      <h2>Your iPad is the mixing desk</h2>
-      <p class="sub">Scan a code on your PC and the mixer opens on your iPad or phone. There's no app to install on it. Both just need to be on the same network, and it stays off until you turn it on.</p>
-    </div>
-    <img class="tablet" src="img/ipad.webp" width="1791" height="1121" alt="Desk Mixer filling an iPad screen in landscape" loading="lazy">
+<section id="demo">
+  <div class="wrap">
+    <h2>Your iPad is the mixing desk</h2>
+    <p class="sub">Scan a code on your PC and the mixer opens on your iPad or phone. There's no app to install on it. Both just need to be on the same network, and it stays off until you turn it on.</p>
+    <video class="tablet" id="film" poster="img/demo.webp" width="1280" height="800" muted loop playsinline controls preload="none" aria-label="Demo, no sound: a finger on the iPad switches to the Gameplay scene, turns the game down when chat asks, talks to Discord only, then skips a song"><source src="demo.mp4" type="video/mp4"></video>
+    <p class="film"><span class="small">Switch scenes, turn the game down, pick who hears you, skip a song.</span><button class="btn ghost" id="filmBtn" type="button" hidden>Pause</button></p>
   </div>
 </section>
 
@@ -164,6 +165,17 @@ footer{padding:36px 0 60px;text-align:center;color:var(--mute);font-size:14px}
 <script>
 function openLinked(){var d=location.hash&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS'){d.open=true;d.scrollIntoView()}}
 addEventListener('hashchange',openLinked);openLinked();
+// The demo plays while it's on screen, unless someone paused it or asked their device for less motion.
+(function(){
+  var v=document.getElementById('film'),b=document.getElementById('filmBtn'),off=matchMedia('(prefers-reduced-motion:reduce)').matches,seen=false;
+  if(!window.IntersectionObserver)return; // keeps the browser's own controls
+  v.controls=false;b.hidden=false;
+  function label(){b.textContent=v.paused?'Play':'Pause'}
+  function go(){if(seen&&!off){var p=v.play();if(p)p.catch(label)}else v.pause()}
+  v.onplay=v.onpause=label;label();
+  b.onclick=v.onclick=function(){off=!v.paused;go()};
+  new IntersectionObserver(function(e){seen=e[e.length-1].isIntersecting;go()},{threshold:.35}).observe(v);
+})();
 </script>
 </body>
 </html>
