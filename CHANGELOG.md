@@ -2,6 +2,9 @@
 
 To release a version: change `AssemblyVersion` in `files/DeskMixer.cs`, add a section for it here, and push to `main`. GitHub builds the app once on Windows, tries it out, and publishes that same file. Everyone's Desk Mixer then offers the update, showing the lines of that section.
 
+## 1.9
+- New: Chat overlay, in the Menu. It puts your Twitch chat on top of your game, where only you can see it: your stream and recordings leave it out. It is for playing and streaming on the same PC, not for a capture card. It needs Windows 10 version 2004 or newer
+
 ## 1.8
 - Check for updates is now in the Menu, on the PC, iPad and phone. It also shows which version you have
 

@@ -6,7 +6,8 @@ Needs Windows 10 or 11. A streaming app, Discord and Voicemeeter
 are all optional.
 
 Extras you can turn on under Menu, Customize: a button to start and stop your stream with a
-timer, and Twitch chat.
+timer, and Twitch chat. Chat overlay in the Menu puts your chat on top of your game, where
+viewers can't see it. It is only for playing and streaming on the same PC.
 
 INSTALL
 1. Right-click the zip and choose Extract All. Don't run Setup from inside the zip.

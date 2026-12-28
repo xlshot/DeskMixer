@@ -28,7 +28,7 @@ using Microsoft.Win32;
 [assembly: AssemblyProduct("Desk Mixer")]
 [assembly: AssemblyCompany("xlshot")]
 [assembly: AssemblyDescription("Desk Mixer, https://mixer.xlshot.com")]
-[assembly: AssemblyVersion("1.8.0.0")]
+[assembly: AssemblyVersion("1.9.0.0")]
 
 namespace DeskMixer
 {
@@ -236,6 +236,9 @@ namespace DeskMixer
         public static int ChatVersion;
         public static void SetChat(object value) { lock (Sync) { chat = value; Rebuild(); } }
 
+        static object overlay = new Dictionary<string, object> { { "on", false } };
+        public static void SetOverlay(object value) { lock (Sync) { overlay = value; Rebuild(); } }
+
         static object music = new Dictionary<string, object> { { "status", "off" } };
         public static void SetMusic(object value) { lock (Sync) { music = value; Rebuild(); } }
 
@@ -243,7 +246,7 @@ namespace DeskMixer
 
         static void Rebuild()
         {
-            string next = Json.Serialize(new Dictionary<string, object> { { "audio", audio }, { "streamlabs", streamlabs }, { "discord", discord }, { "music", music }, { "chat", chat }, { "update", update } });
+            string next = Json.Serialize(new Dictionary<string, object> { { "audio", audio }, { "streamlabs", streamlabs }, { "discord", discord }, { "music", music }, { "chat", chat }, { "overlay", overlay }, { "update", update } });
             if (next == State) return;
             State = next; StateVersion++;
             Monitor.PulseAll(Sync);
@@ -1255,7 +1258,8 @@ namespace DeskMixer
                 foreach (object scene in (object[])result)
                     if (Get(scene, "id") is string)
                         list.Add(new Dictionary<string, object> { { "id", Get(scene, "id") }, { "name", Get(scene, "name") as string ?? "Untitled scene" } });
-                scenes = list; Publish("on");
+                bool any = false; foreach (object scene in (object[])result) foreach (object n in Get(scene, "nodes") as object[] ?? new object[0]) if ((Get(n, "sourceId") as string ?? "").StartsWith("dshow_input")) any = true;
+                camera = any; scenes = list; Publish("on");
             }
             else if ((int)id == 8 && result is object[])
             {
@@ -1272,11 +1276,12 @@ namespace DeskMixer
             else if ((int)id == 2 && result is string) { active = (string)result; Publish("on"); }
         }
 
+        static bool camera; // some scene has a video capture device: a webcam or a capture card
         static void Publish(string status)
         {
             if (Settings.Obs || status == "on" && scenes == null) return;
             var d = new Dictionary<string, object> { { "status", status }, { "host", Settings.StreamHost }, { "micLink", MicLink.Status } };
-            if (status == "on") { d["scenes"] = scenes; d["active"] = active; d["sources"] = sources; if (live.Length > 0) d["live"] = new Dictionary<string, object> { { "state", live }, { "since", liveSince }, { "trouble", liveTrouble } }; }
+            if (status == "on") { d["scenes"] = scenes; d["active"] = active; d["sources"] = sources; if (camera) d["camera"] = true; if (live.Length > 0) d["live"] = new Dictionary<string, object> { { "state", live }, { "since", liveSince }, { "trouble", liveTrouble } }; }
             Hub.SetStreamlabs(d);
         }
     }
@@ -1608,7 +1613,7 @@ namespace DeskMixer
                     });
                     var sources = new List<object>();
                     foreach (var c in list) sources.Add(new Dictionary<string, object> { { "id", c.Key }, { "name", c.Value.Name }, { "vol", c.Value.Volume }, { "mute", c.Value.Mute }, { "mic", IsMic(c.Value) } });
-                    d["scenes"] = scenes; d["active"] = active; d["sources"] = sources;
+                    d["scenes"] = scenes; d["active"] = active; d["sources"] = sources; if (kinds.ContainsValue("dshow_input")) d["camera"] = true;
                     if (live.Length > 0) d["live"] = new Dictionary<string, object> { { "state", live }, { "since", liveSince }, { "trouble", liveTrouble } };
                 }
                 Hub.SetStreamlabs(d);
@@ -1786,6 +1791,10 @@ namespace DeskMixer
         static volatile string found = ""; // the Twitch account Streamlabs is signed in to, used unless someone typed another name
         static string Channel { get { return Settings.ChatChannel.Length > 0 ? Settings.ChatChannel : found; } }
         public static void Wake() { wake.Set(); }
+        public static bool Named { get { return Channel.Length > 0; } }
+        public static volatile string Status = "setup";
+        public static List<KeyValuePair<int, object>> Copy() { lock (Hub.Sync) return new List<KeyValuePair<int, object>>(lines); }
+        static bool Wanted { get { return Overlay.On || Settings.WantsChat; } } // by the chat panel on some device, or by the overlay
 
         public static void Found(string name)
         {
@@ -1804,7 +1813,7 @@ namespace DeskMixer
             Say(Channel.Length == 0 ? "setup" : "connecting"); wake.Set();
         }
 
-        static void Say(string status) { Hub.SetChat(new Dictionary<string, object> { { "status", status }, { "channel", Channel }, { "auto", found } }); }
+        static void Say(string status) { Status = status; Hub.SetChat(new Dictionary<string, object> { { "status", status }, { "channel", Channel }, { "auto", found } }); }
 
         static void Add(object line)
         {
@@ -1830,8 +1839,8 @@ namespace DeskMixer
                 int clients; lock (Hub.Sync) clients = Hub.Clients;
                 string channel = Channel;
                 if (channel.Length == 0) { Say("setup"); wake.WaitOne(); continue; }
-                if (clients == 0 || !Settings.WantsChat) { // never contact Twitch for people who don't show chat
-                    if (Settings.WantsChat) Say("connecting"); wake.WaitOne(1000); continue; }
+                if (clients == 0 && !Overlay.On || !Wanted) { // never contact Twitch for people who don't show chat
+                    if (Wanted) Say("connecting"); wake.WaitOne(1000); continue; }
                 Say("connecting"); joined = false;
                 Thread reader = null;
                 try
@@ -1846,10 +1855,10 @@ namespace DeskMixer
                         reader = new Thread(delegate() { Read(s, channel); }) { IsBackground = true }; reader.Start();
                         Write(s, "CAP REQ :twitch.tv/tags twitch.tv/commands"); Write(s, "NICK justinfan" + new Random().Next(10000, 99999)); Write(s, "JOIN #" + channel);
                         int idle = 0;
-                        for (int i = 0; !reader.Join(1000) && Channel == channel && Settings.WantsChat; i++)
+                        for (int i = 0; !reader.Join(1000) && Channel == channel && Wanted; i++)
                         {
                             if (i == 10 && !joined) Say("missing"); // Twitch stays silent when there is no such channel
-                            lock (Hub.Sync) idle = Hub.Clients == 0 ? idle + 1 : 0;
+                            lock (Hub.Sync) idle = Hub.Clients == 0 && !Overlay.On ? idle + 1 : 0;
                             if (idle > 60) break; // nobody is looking
                         }
                     }
@@ -1924,6 +1933,351 @@ namespace DeskMixer
                     n = next;
                 }
             Add(new Dictionary<string, object> { { by == "id" ? "gone" : "goneUser", value } });
+        }
+    }
+
+    // ---------------------------------------------------------------- chat overlay
+    // Twitch chat on top of the game, for people who play and stream on one PC. Windows is asked to leave the window out of
+    // every screen capture, and it is only ever shown after Windows has confirmed that. A capture card sees the finished
+    // picture, so this is refused when the streaming app runs on another PC. Clicks go through it to the game.
+    static class Overlay
+    {
+        [StructLayout(LayoutKind.Sequential)] struct Pt { public int X, Y; public Pt(int x, int y) { X = x; Y = y; } }
+        [StructLayout(LayoutKind.Sequential)] struct Box { public int L, T, R, B; }
+        [StructLayout(LayoutKind.Sequential)] struct Screens { public int Size; public Box All, Work; public int Flags; }
+        [StructLayout(LayoutKind.Sequential)] struct Glass { public int Flags; public bool On; public IntPtr Region; public bool Max; }
+        [DllImport("user32.dll", SetLastError = true)] static extern bool SetWindowDisplayAffinity(IntPtr h, uint how);
+        [DllImport("user32.dll")] static extern bool GetWindowDisplayAffinity(IntPtr h, out uint how);
+        [DllImport("user32.dll")] static extern IntPtr SetThreadDpiAwarenessContext(IntPtr how);
+        [DllImport("user32.dll")] static extern int GetDpiForWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int how);
+        [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, int flags);
+        [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out Box b);
+        [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int what);
+        [DllImport("user32.dll")] static extern int SetWindowLong(IntPtr h, int what, int value);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Pt p, int nearest);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfo(IntPtr m, ref Screens i);
+        [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h, int id, int mods, int key);
+        [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h, int id);
+        [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, int key, byte alpha, int flags);
+        [DllImport("dwmapi.dll")] static extern int DwmEnableBlurBehindWindow(IntPtr h, ref Glass g);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+        [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int fx, int fy, int how);
+        [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
+        [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
+        [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr o);
+        [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr o);
+
+        const uint LeaveOut = 0x11; // WDA_EXCLUDEFROMCAPTURE, Windows 10 version 2004 and newer
+        const string CantHide = "This Windows can't hide the chat from your stream, so it stays off. It needs Windows 10 version 2004 or newer.";
+        static readonly object one = new object();
+        static readonly string[] Corners = { "tl", "tr", "bl", "br" }, Sizes = { "small", "medium", "large" }, Backs = { "none", "light", "dark" };
+        static readonly int[] Fades = { 0, 15, 30, 60 };
+        static volatile bool on, moving, used, shown, place, started;
+        static volatile string corner = "tl", size = "medium", back = "light", trouble = "", keyTrouble = "";
+        static volatile int fade = 30, key, looks; // key: 0 is none, else 8 to 10 for Ctrl+Shift+F8 to F10
+        static int x, y, w, h; static bool put; // where it was last, in pixels
+        static Pane pane;
+
+        public static bool On { get { return on; } }
+
+        // The streaming app is on another PC, so the picture most likely gets there through a capture card.
+        static bool Apart
+        {
+            get { string host = Settings.Obs ? Settings.ObsHost : Settings.StreamHost; return host.Length > 0 && !host.StartsWith("127.") && !host.StartsWith("localhost") && !host.StartsWith("[::1]"); }
+        }
+
+        public static void Load(Dictionary<string, object> d)
+        {
+            if (d == null) return;
+            used = true; Take(d); object v;
+            if (d.TryGetValue("on", out v) && v is bool) on = (bool)v;
+            object a, b, c, e;
+            if (d.TryGetValue("x", out a) && d.TryGetValue("y", out b) && d.TryGetValue("w", out c) && d.TryGetValue("h", out e) && a is int && b is int && c is int && e is int) { x = (int)a; y = (int)b; w = (int)c; h = (int)e; put = true; }
+            if (d.TryGetValue("corner", out v) && v as string == "" && put) corner = "";
+        }
+
+        public static Dictionary<string, object> Keep() // what goes in the settings file; null when it was never used
+        {
+            if (!used) return null;
+            var d = new Dictionary<string, object> { { "on", on }, { "corner", corner }, { "size", size }, { "back", back }, { "fade", fade }, { "key", key } };
+            if (put) { d["x"] = x; d["y"] = y; d["w"] = w; d["h"] = h; }
+            return d;
+        }
+
+        static void Take(Dictionary<string, object> d)
+        {
+            object v;
+            if (d.TryGetValue("corner", out v) && Array.IndexOf(Corners, v as string) >= 0) { corner = (string)v; place = true; }
+            if (d.TryGetValue("size", out v) && Array.IndexOf(Sizes, v as string) >= 0) size = (string)v;
+            if (d.TryGetValue("back", out v) && Array.IndexOf(Backs, v as string) >= 0) back = (string)v;
+            if (d.TryGetValue("fade", out v) && v is int && Array.IndexOf(Fades, (int)v) >= 0) fade = (int)v;
+            if (d.TryGetValue("key", out v) && v is int && ((int)v == 0 || (int)v >= 8 && (int)v <= 10)) { key = (int)v; keyTrouble = ""; }
+            looks++;
+        }
+
+        public static void Start() { Publish(); if (on || key > 0) Open(); }
+
+        static void Open()
+        {
+            lock (one) { if (started) return; started = true; }
+            var t = new Thread(Run) { IsBackground = true, Name = "overlay" }; t.SetApartmentState(ApartmentState.STA); t.Start();
+        }
+
+        static void Publish()
+        {
+            Hub.SetOverlay(new Dictionary<string, object> { { "on", on }, { "moving", moving }, { "corner", corner }, { "size", size }, { "back", back }, { "fade", fade }, { "key", key }, { "trouble", trouble }, { "keyTrouble", keyTrouble } });
+        }
+
+        // From the page. Gives the reason when it can't be shown.
+        public static string Change(Dictionary<string, object> d)
+        {
+            object v; string no = "";
+            lock (one)
+            {
+                used = true; Take(d);
+                if (d.TryGetValue("on", out v) && v is bool)
+                {
+                    trouble = "";
+                    if (!(bool)v) { on = false; moving = false; }
+                    else if (Apart) no = "Your streaming app runs on another PC, so viewers would see this chat. It only works when you play and stream on the same PC.";
+                    else if (!Chat.Named) no = "Enter your Twitch channel first.";
+                    else on = true;
+                }
+                if (d.TryGetValue("move", out v) && v is bool) moving = (bool)v && on;
+            }
+            if (on || key > 0) Open();
+            Chat.Wake();
+            for (int i = 0; i < 40 && no.Length == 0 && trouble.Length == 0 && (on && !shown || !on && shown); i++) Thread.Sleep(100); // the window's own thread shows it, or finds out that it can't
+            if (no.Length == 0 && on && !shown) { on = false; no = "The chat couldn't be shown on this PC."; }
+            if (no.Length == 0) no = trouble;
+            Settings.Save(); Publish(); return no;
+        }
+
+        static void Run()
+        {
+            try
+            {
+                try { SetThreadDpiAwarenessContext((IntPtr)(-4)); } catch (EntryPointNotFoundException) { } // sharp text on scaled screens
+                pane = new Pane();
+                pane.CreateHandle(new CreateParams { Caption = "Desk Mixer chat", Style = unchecked((int)0x80000000), ExStyle = 0x80000 | 0x20 | 0x08000000 | 0x80 | 8, X = 0, Y = 0, Width = 1, Height = 1 }); // see-through, clicks pass, never takes the focus, not in Alt+Tab, on top
+                // See-through by way of the desktop's own drawing. The usual way (UpdateLayeredWindow) looks the same, but Windows won't leave such a window out of captures.
+                SetLayeredWindowAttributes(pane.Handle, 0, 255, 2);
+                var glass = new Glass { Flags = 3, On = true, Region = CreateRectRgn(0, 0, -1, -1) }; DwmEnableBlurBehindWindow(pane.Handle, ref glass); DeleteObject(glass.Region);
+                using (var timer = new System.Windows.Forms.Timer { Interval = 100 }) { timer.Tick += delegate { Tick(); }; timer.Start(); Tick(); Application.Run(); }
+            }
+            catch (Exception e) { Program.Log("overlay", e); trouble = "The chat couldn't be shown on this PC."; on = false; shown = false; Publish(); }
+        }
+
+        static bool Hidden() // Windows says that captures leave it out
+        {
+            uint how; IntPtr me = pane.Handle;
+            if (GetWindowDisplayAffinity(me, out how) && how == LeaveOut) return true;
+            SetWindowDisplayAffinity(me, LeaveOut);
+            return GetWindowDisplayAffinity(me, out how) && how == LeaveOut;
+        }
+
+        static int registered, beat; static bool loose; static string drawn = "";
+        static void Tick()
+        {
+            try
+            {
+                IntPtr me = pane.Handle;
+                if (key != registered)
+                {
+                    if (registered > 0) UnregisterHotKey(me, 1);
+                    registered = key;
+                    if (key > 0 && !RegisterHotKey(me, 1, 0x4000 | 2 | 4, 0x6F + key)) { keyTrouble = "Another app already uses that shortcut."; Publish(); }
+                }
+                bool want = on && !Apart;
+                if (want && !Hidden()) { ShowWindow(me, 0); shown = false; on = want = false; trouble = CantHide; Settings.Save(); Publish(); }
+                if (!want)
+                {
+                    if (shown) { ShowWindow(me, 0); shown = false; }
+                    if (on) { on = false; trouble = "Your streaming app is on another PC now, so the chat is off. Viewers would see it."; Settings.Save(); Publish(); }
+                    if (moving) { moving = false; Publish(); }
+                    return;
+                }
+                if (loose != moving) { loose = moving; int style = GetWindowLong(me, -20); SetWindowLong(me, -20, loose ? style & ~0x20 : style | 0x20); drawn = ""; }
+                if (!shown || place) { place = false; Place(); drawn = ""; }
+                if (!shown) { since = Environment.TickCount; ShowWindow(me, 4); }
+                Draw(); shown = true;
+                if (++beat % 10 == 0) SetWindowPos(me, (IntPtr)(-1), 0, 0, 0, 0, 1 | 2 | 0x10); // some games put themselves on top again
+            }
+            catch (Exception e) { Program.Log("overlay", e); }
+        }
+
+        static float Scale() { try { int dpi = GetDpiForWindow(pane.Handle); return dpi > 0 ? dpi / 96f : 1; } catch (EntryPointNotFoundException) { return 1; } }
+
+        static void Place()
+        {
+            var i = new Screens { Size = Marshal.SizeOf(typeof(Screens)) };
+            GetMonitorInfo(MonitorFromPoint(put ? new Pt(x + w / 2, y + h / 2) : new Pt(0, 0), put ? 2 : 1), ref i);
+            Box s = i.All; SetWindowPos(pane.Handle, IntPtr.Zero, s.L, s.T, 1, 1, 4 | 0x10); // on that screen first, for its scaling
+            float k = Scale(); int gap = (int)(24 * k), sw = s.R - s.L, sh = s.B - s.T;
+            if (!put) { w = (int)(360 * k); h = (int)(sh * .42); }
+            w = Math.Max((int)(200 * k), Math.Min(w, sw)); h = Math.Max((int)(110 * k), Math.Min(h, sh));
+            if (corner.Length == 2) { x = corner[1] == 'l' ? s.L + gap : s.R - gap - w; y = corner[0] == 't' ? s.T + gap : s.B - gap - h; }
+            x = Math.Max(s.L, Math.Min(x, s.R - w)); y = Math.Max(s.T, Math.Min(y, s.B - h)); put = true;
+            SetWindowPos(pane.Handle, IntPtr.Zero, x, y, w, h, 4 | 0x10);
+        }
+
+        static void Dropped() // it was dragged or resized
+        {
+            Box b; if (!moving || !GetWindowRect(pane.Handle, out b)) return;
+            x = b.L; y = b.T; w = b.R - b.L; h = b.B - b.T; put = true; corner = ""; place = true; Settings.Save(); Publish();
+        }
+
+        class Pane : NativeWindow
+        {
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == 0x84) // what is under the pointer: while it is being moved, a title bar with a corner to pull
+                {
+                    if (!moving) { m.Result = (IntPtr)(-1); return; }
+                    Box b; GetWindowRect(Handle, out b); long at = m.LParam.ToInt64(); int grip = (int)(28 * Scale());
+                    m.Result = (IntPtr)((short)at > b.R - grip && (short)(at >> 16) > b.B - grip ? 17 : 2); return;
+                }
+                if (m.Msg == 0x14) { m.Result = (IntPtr)1; return; } // nothing is painted behind the picture
+                if (m.Msg == 0xF) drawn = "";
+                if (m.Msg == 0x21) { m.Result = (IntPtr)3; return; } // never takes the focus from the game
+                if (m.Msg == 0xA3) { moving = false; Publish(); return; } // double-click: done
+                if (m.Msg == 0x24) { base.WndProc(ref m); float k = Scale(); Marshal.WriteInt32(m.LParam, 24, (int)(200 * k)); Marshal.WriteInt32(m.LParam, 28, (int)(110 * k)); return; }
+                if (m.Msg == 0x312) { if (on) on = false; else if (!Apart && Chat.Named) { trouble = ""; on = true; Chat.Wake(); } Tick(); Settings.Save(); Publish(); return; }
+                base.WndProc(ref m);
+                if (m.Msg == 0x232) Dropped();
+                else if (m.Msg == 0x5 && moving) { drawn = ""; Draw(); }
+                else if (m.Msg == 0x7E) place = true;
+            }
+        }
+
+        // ---- the picture
+        class Line { public string Name = "", Role = "", Text = ""; public Color Colour; public float Alpha = 1; }
+        class Bit { public string Text; public Font Font; public Color Colour; public float X; public int Row; }
+        static readonly Dictionary<int, int> seen = new Dictionary<int, int>(); // when each message came in
+        static int since;
+        static readonly string[,] Samples = { { "novabyte", "#f2c94c", "this is where your chat goes" }, { "tidepool", "#4fd1c5", "drag it where you want it" }, { "lunar_lynx", "#f2994a", "viewers can't see this" } };
+
+        static Color Tint(string hex) // light enough to read on a dark picture, like on the page
+        {
+            int n; if (hex == null || hex.Length != 7 || !int.TryParse(hex.Substring(1), NumberStyles.HexNumber, null, out n)) n = 0xb98cff;
+            double lit = ((n >> 16 & 255) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255, keep = lit < .35 ? .35 + lit * .75 : .62; // dark names need more
+            Func<int, int> up = delegate(int c) { return (int)(c * keep + 255 * (1 - keep)); };
+            return Color.FromArgb(up(n >> 16 & 255), up(n >> 8 & 255), up(n & 255));
+        }
+        static string Of(Dictionary<string, object> d, string key) { object v; return d.TryGetValue(key, out v) ? v as string ?? "" : ""; }
+
+        static List<Line> Lines() // newest first
+        {
+            int now = Environment.TickCount; var list = new List<Line>(); var still = new HashSet<int>();
+            var all = Chat.Copy(); string status = Chat.Status;
+            for (int i = all.Count - 1; i >= 0; i--)
+            {
+                var d = all[i].Value as Dictionary<string, object>; if (d == null || !d.ContainsKey("text")) continue;
+                still.Add(all[i].Key); int came; if (!seen.TryGetValue(all[i].Key, out came)) seen[all[i].Key] = came = now;
+                float left = fade == 0 || moving ? 1 : fade - (now - came) / 1000f; if (left <= 0) continue;
+                bool news = d.ContainsKey("event"); string role = Of(d, "role");
+                list.Add(new Line { Name = news ? "" : Of(d, "name"), Role = role == "host" ? "Host" : role == "mod" ? "Mod" : role == "vip" ? "VIP" : "", Text = news ? Of(d, "event") + (Of(d, "text").Length > 0 ? " \u201c" + Of(d, "text") + "\u201d" : "") : Of(d, "text"),
+                    Colour = news ? Color.FromArgb(200, 178, 255) : Tint(Of(d, "color")), Alpha = Math.Min(1, (float)Math.Ceiling(left * 5) / 5) });
+            }
+            if (seen.Count > 400) foreach (int old in new List<int>(seen.Keys)) if (!still.Contains(old)) seen.Remove(old);
+            if (moving) for (int i = 0; i < 3 && list.Count < 3; i++) list.Add(new Line { Name = Samples[i, 0], Colour = Tint(Samples[i, 1]), Text = Samples[i, 2] });
+            string say = moving ? "" : status == "missing" ? "Twitch has no chat with that name. Change it in Desk Mixer." : now - since < 6000 ? "Chat is on. Screen captures can't see it." : "";
+            if (say.Length > 0) list.Insert(0, new Line { Text = say, Colour = Color.FromArgb(170, 235, 200) });
+            return list;
+        }
+
+        static float Wide(Graphics g, string s, Font f, StringFormat how) { return g.MeasureString(s, f, PointF.Empty, how).Width; }
+
+        static int Wrap(Graphics g, List<Bit> bits, string text, Font f, Color c, StringFormat how, float room, ref float at, int row)
+        {
+            foreach (Match word in Regex.Matches(text, @"\S+\s*|\s+"))
+            {
+                string s = word.Value; float wide = Wide(g, s.TrimEnd(), f, how);
+                if (at > 0 && at + wide > room) { row++; at = 0; }
+                while (wide > room && s.Length > 1) // one very long word, such as a link
+                {
+                    int n = s.Length; while (n > 1 && Wide(g, s.Substring(0, n), f, how) > room) n = Math.Max(1, Math.Min(n - 1, (int)(n * room / Wide(g, s.Substring(0, n), f, how)) + 1));
+                    if (n < s.Length && n > 1 && char.IsHighSurrogate(s[n - 1])) n--;
+                    bits.Add(new Bit { Text = s.Substring(0, n), Font = f, Colour = c, X = 0, Row = row++ }); s = s.Substring(n); wide = Wide(g, s.TrimEnd(), f, how);
+                }
+                if (s.Length == 0) continue;
+                bits.Add(new Bit { Text = s, Font = f, Colour = c, X = at, Row = row }); at += Wide(g, s, f, how);
+            }
+            return row;
+        }
+
+        static void Draw()
+        {
+            var lines = Lines(); Box b; if (!GetWindowRect(pane.Handle, out b)) return;
+            int W = b.R - b.L, H = b.B - b.T; if (W < 8 || H < 8) return;
+            var sign = new StringBuilder(W + "," + H + "," + looks + "," + moving); foreach (Line l in lines) sign.Append('|').Append(l.Name).Append(':').Append(l.Text).Append(l.Alpha);
+            if (sign.ToString() == drawn) return;
+            float k = Scale(), px = (size == "small" ? 15 : size == "large" ? 23 : 18) * k, pad = 10 * k;
+            using (var bmp = new Bitmap(W, H, PixelFormat.Format32bppPArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                using (var plain = new Font("Segoe UI", px, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (var bold = new Font("Segoe UI", px, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var how = new StringFormat(StringFormat.GenericTypographic) { FormatFlags = StringFormatFlags.MeasureTrailingSpaces | StringFormatFlags.NoWrap | StringFormatFlags.NoClip })
+                {
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    float tall = (float)Math.Ceiling(px * 1.32f), gap = 5 * k, top = pad, bottom = H - pad; Color ink = Color.FromArgb(244, 246, 248);
+                    if (moving) top += tall * 2;
+                    // work out which messages fit, from the newest up
+                    var fit = new List<KeyValuePair<Line, List<Bit>>>(); var rows = new List<int>(); float used = 0;
+                    foreach (Line l in lines)
+                    {
+                        var bits = new List<Bit>(); float at = 0; int row = 0;
+                        if (l.Role.Length > 0) row = Wrap(g, bits, l.Role + " ", plain, Color.FromArgb(190, 200, 210), how, W - 2 * pad, ref at, row);
+                        if (l.Name.Length > 0) { row = Wrap(g, bits, l.Name, bold, l.Colour, how, W - 2 * pad, ref at, row); row = Wrap(g, bits, ": ", plain, ink, how, W - 2 * pad, ref at, row); }
+                        row = Wrap(g, bits, l.Text, plain, l.Name.Length > 0 ? ink : l.Colour, how, W - 2 * pad, ref at, row);
+                        float need = (row + 1) * tall + (fit.Count > 0 ? gap : 0);
+                        if (used + need > bottom - top) { if (fit.Count > 0) break; } // the newest always shows, even when it is too long
+                        used += need; fit.Add(new KeyValuePair<Line, List<Bit>>(l, bits)); rows.Add(row + 1);
+                    }
+                    // chat in a top corner starts at the top, otherwise it sits at the bottom
+                    float end = corner.StartsWith("t") && !moving ? Math.Min(bottom, top + used) : bottom;
+                    float strongest = 0; foreach (var f in fit) strongest = Math.Max(strongest, f.Key.Alpha);
+                    int shade = moving ? 150 : (int)((back == "dark" ? 200 : back == "light" ? 115 : 0) * strongest);
+                    if (shade > 0)
+                        using (var fill = new SolidBrush(Color.FromArgb(shade, 12, 14, 17)))
+                        using (var shape = Round(moving ? new RectangleF(1, 1, W - 2, H - 2) : new RectangleF(0, Math.Max(0, end - used - pad), W, Math.Min(H, used + 2 * pad)), 12 * k))
+                        {
+                            g.FillPath(fill, shape);
+                            if (moving) using (var pen = new Pen(Color.FromArgb(230, 255, 179, 71), 2 * k)) { pen.DashStyle = System.Drawing.Drawing2D.DashStyle.Dash; g.DrawPath(pen, shape); }
+                        }
+                    if (moving)
+                    {
+                        using (var small = new Font("Segoe UI", 14 * k, FontStyle.Bold, GraphicsUnit.Pixel)) using (var amber = new SolidBrush(Color.FromArgb(255, 200, 120))) g.DrawString("Drag to move. Pull the corner to resize. Double-click when done.", small, amber, new RectangleF(pad, pad * .8f, W - 2 * pad, tall * 2));
+                        using (var pen = new Pen(Color.FromArgb(255, 200, 120), 2 * k)) for (int n = 1; n <= 3; n++) g.DrawLine(pen, W - 6 * k - n * 6 * k, H - 7 * k, W - 7 * k, H - 6 * k - n * 6 * k);
+                    }
+                    for (int n = 0; n < fit.Count; n++)
+                    {
+                        float start = end - rows[n] * tall; if (start < 0 && n == 0) start = 0; int a = (int)(255 * fit[n].Key.Alpha);
+                        using (var dark = new SolidBrush(Color.FromArgb(back == "none" ? a * 3 / 4 : a / 2, 0, 0, 0)))
+                            foreach (Bit bit in fit[n].Value)
+                            {
+                                float tx = pad + bit.X, ty = start + bit.Row * tall, o = Math.Max(1, k);
+                                if (back == "none") { g.DrawString(bit.Text, bit.Font, dark, tx - o, ty, how); g.DrawString(bit.Text, bit.Font, dark, tx, ty - o, how); g.DrawString(bit.Text, bit.Font, dark, tx + o, ty, how); }
+                                g.DrawString(bit.Text, bit.Font, dark, tx + o, ty + o, how);
+                                using (var pen = new SolidBrush(Color.FromArgb(a, bit.Colour))) g.DrawString(bit.Text, bit.Font, pen, tx, ty, how);
+                            }
+                        end = start - gap;
+                    }
+                }
+                IntPtr to = GetDC(pane.Handle), dc = CreateCompatibleDC(to), pic = bmp.GetHbitmap(Color.FromArgb(0)), was = SelectObject(dc, pic);
+                try { if (BitBlt(to, 0, 0, W, H, dc, 0, 0, 0xCC0020)) drawn = sign.ToString(); }
+                finally { SelectObject(dc, was); DeleteObject(pic); DeleteDC(dc); ReleaseDC(pane.Handle, to); }
+            }
+        }
+
+        static System.Drawing.Drawing2D.GraphicsPath Round(RectangleF r, float n)
+        {
+            var p = new System.Drawing.Drawing2D.GraphicsPath(); n = Math.Min(2 * n, Math.Min(r.Width, r.Height));
+            p.AddArc(r.X, r.Y, n, n, 180, 90); p.AddArc(r.Right - n, r.Y, n, n, 270, 90); p.AddArc(r.Right - n, r.Bottom - n, n, n, 0, 90); p.AddArc(r.X, r.Bottom - n, n, n, 90, 90); p.CloseFigure(); return p;
         }
     }
 
@@ -2579,6 +2933,7 @@ namespace DeskMixer
                 if (channel == null) Say(s, "400 Bad Request", Error("That isn't a Twitch name. It's the last part of your channel's address."));
                 else { Chat.Join(channel); Say(s, "200 OK", true); }
             }
+            else if (post && r.Path == "/api/overlay") { string no = Overlay.Change(body); if (no.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(no)); }
             else if (post && r.Path == "/api/music") { string no = Music.Press(Text(body, "do")); if (no.Length == 0) Say(s, "200 OK", true); else Say(s, "503 Unavailable", Error(no)); }
             else if (!post && r.Path == "/api/live") Say(s, "200 OK", Studio.Live());
             else if (post && r.Path == "/api/live")
@@ -2789,6 +3144,7 @@ namespace DeskMixer
                 if (d.TryGetValue("obsPassword", out own)) try { ObsPassword = Unlock((string)own); } catch (CryptographicException) { }
                 object check; if (d.TryGetValue("checkUpdates", out check) && check is bool) CheckUpdates = (bool)check;
                 object chat; if (d.TryGetValue("chat", out chat)) ChatChannel = Chat.Clean((string)chat) ?? "";
+                object over; if (d.TryGetValue("overlay", out over)) Overlay.Load(over as Dictionary<string, object>);
                 object mic;
                 if (d.TryGetValue("micLink", out mic)) try { MicLink = Unlock((string)mic); } catch (CryptographicException) { }
                 object usual, usualName, auto;
@@ -2864,6 +3220,7 @@ namespace DeskMixer
             if (ObsPassword.Length > 0) d["obsPassword"] = Lock(ObsPassword);
             if (ChatChannel.Length > 0) d["chat"] = ChatChannel;
             if (MicLink.Length > 0) d["micLink"] = Lock(MicLink);
+            var over = Overlay.Keep(); if (over != null) d["overlay"] = over;
             lock (Discord)
                 if (Discord.Id.Length > 0) d["discord"] = Lock(string.Join("\n", Discord.Id, Discord.Secret, Discord.Access, Discord.Refresh, Discord.Expires.ToString()));
             lock (saveLock) File.WriteAllText(file, Hub.Json.Serialize(d));
@@ -2927,6 +3284,7 @@ namespace DeskMixer
                 MicLink.Start();
                 Music.Start();
                 Chat.Start();
+                Overlay.Start();
                 Update.Start();
                 Discord.Start();
 

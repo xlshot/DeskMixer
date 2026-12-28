@@ -178,6 +178,10 @@ dialog p{margin:0 0 14px}
 .voice .note{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}.voice .plain{grid-column:1/-1}
 .steps{margin:14px 0;padding-left:20px;display:grid;gap:6px;font-size:15px}.steps a{color:#a9b3ff}.steps code{font-size:15px;color:#fff;user-select:all}
 
+.ovSet{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:0 0 14px}.ovSet .all{grid-column:1/-1}.ovSet label{font-size:14px;color:var(--soft);min-width:0}
+.ovSet select{display:block;width:100%;min-height:44px;margin-top:4px;padding:0 10px;border:1px solid #434b54;border-radius:10px;background:var(--slot);color:var(--ink);font:inherit;font-size:16px}.ovSet option{background:#1b2025;color:#f1efe8}
+#ovWarn{margin:0 0 14px}#over details{margin:0 0 14px}#over details p{margin:8px 0 0;font-size:15px}#ovWarn.warn{padding:10px 12px;border:1px solid #8a6a2c;border-radius:10px;background:#3a2d1466;color:#ffd99a}#ovSaid{color:#ffc9a8}#ovSaid:empty{display:none}
+
 /* Updates */
 #updBtn{border-color:#8fd3a8;color:#b9f3cc}#updBtn::before{content:"";width:8px;height:8px;border-radius:50%;background:#6fe39a;display:inline-block;margin-right:8px}
 #updNotes{margin:0 0 14px;padding-left:20px;font-size:15px;line-height:1.4;max-height:34vh;overflow-y:auto;overflow-wrap:anywhere}#updNotes:empty{display:none}#updNotes li{margin-bottom:4px}
@@ -419,7 +423,7 @@ body.busy{user-select:none;-webkit-user-select:none}
 <div id="aura"></div>
 <div id="turnMe" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.500" y="9" width="19" height="11" rx="2"/><path d="M5.500 12v5M13 2.500c3 0 5 1.600 5.500 4M16.700 5l1.800 1.700L20 4.800"/></svg><p><b>Turn your phone sideways</b></p><p class="note">Nothing happening? Turn off your phone’s rotation lock.</p></div>
 <header><canvas id="ribbon" aria-hidden="true"></canvas><div class="bar"><h1>Desk Mixer</h1><div class="acts"><div id="airBox" hidden><button class="plain" id="airBtn" type="button"></button><p id="airNote" role="status" hidden></p></div><button class="plain" id="updBtn" type="button" hidden>Update</button><button class="plain" id="menuBtn" type="button" aria-haspopup="dialog" aria-expanded="false">Menu</button></div></div></header>
-<dialog id="menuBox" aria-label="Menu"><button id="fixBtn" type="button">Fix audio</button><button id="othersBtn" type="button" hidden>Other devices</button><button id="editBtn" type="button">Customize</button><button id="phoneBtn" type="button" hidden>Phone or iPad</button><button id="slBtn" type="button" hidden>Connection</button><button id="menuUpd" type="button"><span id="menuLook" aria-live="polite">Check for updates</span><small id="menuVersion"></small></button></dialog>
+<dialog id="menuBox" aria-label="Menu"><button id="fixBtn" type="button">Fix audio</button><button id="othersBtn" type="button" hidden>Other devices</button><button id="editBtn" type="button">Customize</button><button id="ovBtn" type="button">Chat overlay</button><button id="phoneBtn" type="button" hidden>Phone or iPad</button><button id="slBtn" type="button" hidden>Connection</button><button id="menuUpd" type="button"><span id="menuLook" aria-live="polite">Check for updates</span><small id="menuVersion"></small></button></dialog>
 <div id="notice" role="alert" hidden></div>
 <main>
   <section id="scenes" aria-labelledby="hs"><div class="head"><h2 id="hs">Scenes</h2></div><p class="note" id="sceneNote">Looking for your scenes…</p><div id="sceneList"></div></section>
@@ -446,6 +450,20 @@ body.busy{user-select:none;-webkit-user-select:none}
 </main>
 <div id="editBar" role="region" aria-label="Customize" hidden><p id="editHelp">Tap to hide or show. Drag to move.</p><div class="acts"><button class="plain" id="updCheck" type="button"><small id="version"></small><span id="updLook" aria-live="polite">Check for updates</span></button><button class="plain" id="updEdit" type="button" hidden></button><button class="plain" id="helloBtn" hidden>Setup</button><button class="plain" id="resetBtn">Reset layout</button><button class="go" id="doneBtn">Done</button></div></div>
 <div id="say" aria-live="polite"></div>
+<dialog id="over" aria-labelledby="hov"><form id="ovForm">
+  <h2 id="hov">Chat over your game</h2>
+  <p>Puts your Twitch chat on top of your game, on the PC that runs Desk Mixer. Only you see it. Clicks go through to the game.</p>
+  <p class="note" id="ovWarn"></p>
+  <label class="field" id="ovChan" hidden>Twitch channel<input id="ovName" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourname"></label>
+  <div class="ovSet"><label>Place<select name="corner"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option><option value="" hidden>Where you put it</option></select></label>
+  <label>Text<select name="size"><option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option></select></label>
+  <label>Background<select name="back"><option value="none">None</option><option value="light">Light shade</option><option value="dark">Dark shade</option></select></label>
+  <label>Messages stay<select name="fade"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="0">Always</option></select></label>
+  <label class="all">Shortcut to show or hide it<select name="key"><option value="0">None</option><option value="8">Ctrl + Shift + F8</option><option value="9">Ctrl + Shift + F9</option><option value="10">Ctrl + Shift + F10</option></select></label></div>
+  <details><summary>Before your first stream</summary><p>Turn it on, make a short recording in your streaming app and play it back. You should see your game without the chat. If you can’t see the chat while you play, set the game to borderless window.</p></details>
+  <p id="ovSaid" role="status"></p>
+  <div class="acts"><button class="plain" type="button" id="ovClose">Close</button><button class="plain" type="button" id="ovMove" hidden>Move or resize</button><button class="go" id="ovGo">Turn on</button></div>
+</form></dialog>
 <dialog id="phone" aria-labelledby="hp">
   <h2 id="hp">Use on your phone or iPad</h2>
   <div id="phoneOff"><p>Your phone or iPad needs to be on the same network as this PC. If Windows asks about network access, choose Allow.</p></div>
@@ -3372,6 +3390,37 @@ const joinChat = async name => {
 $('chatForm').onsubmit = e => { e.preventDefault(); joinChat($('chatName').value); };
 $('chatAuto').onclick = () => joinChat('');
 
+// ---- Chat overlay: a window on the PC, on top of the game. This only steers it
+const ovSet = [...$('ovForm').querySelectorAll('select')]; let ovBusy = false;
+function renderOver() {
+  const o = state.overlay || {on: false}, sl = state.streamlabs, c = state.chat || {}, host = sl.host || '';
+  const apart = !!host && !/^(127\.|localhost|\[::1\])/.test(host);
+  if (!$('over').open) return;
+  $('ovChan').hidden = apart || !!c.channel; $('ovWarn').classList.toggle('warn', apart || !!sl.camera);
+  $('ovWarn').textContent = apart ? 'Your streaming app runs on another PC, so your game reaches it from outside and viewers would see the chat. This only works when you play and stream on the same PC.'
+    : sl.camera ? 'Your streaming app uses a video capture device. A webcam is fine. If it’s a capture card with your game, don’t turn this on: viewers would see the chat.'
+    : 'For playing and streaming on the same PC. With a capture card, viewers would see it.';
+  for (const s of ovSet) { if (o[s.name] !== undefined && document.activeElement !== s) s.value = String(o[s.name]); s.disabled = apart; }
+  $('ovMove').hidden = !o.on; $('ovMove').textContent = o.moving ? 'Done moving' : 'Move or resize';
+  $('ovGo').textContent = o.on ? 'Turn off' : 'Turn on'; $('ovGo').disabled = ovBusy || apart && !o.on;
+  if (!ovBusy) $('ovSaid').textContent = o.trouble || o.keyTrouble || (o.moving ? 'Now drag it on the PC’s screen.' : '');
+}
+async function steerOver(what) {
+  if (ovBusy) return;
+  ovBusy = true; $('ovSaid').textContent = ''; renderOver(); let no = '';
+  try {
+    if (what.on && !$('ovChan').hidden) { if (!$('ovName').value.trim()) throw Object.assign(new Error('Enter your Twitch channel first.'), {status: 400}); await post('/api/chat', {channel: $('ovName').value}); }
+    await post('/api/overlay', what);
+  } catch (e) { no = e.status ? e.message : 'Desk Mixer didn’t answer.'; }
+  ovBusy = false; renderOver(); if (no) $('ovSaid').textContent = no;
+}
+$('ovBtn').onclick = () => { $('over').showModal(); renderOver(); };
+$('ovClose').onclick = () => $('over').close();
+$('over').addEventListener('close', () => { if (state && state.overlay && state.overlay.moving) post('/api/overlay', {move: false}).catch(() => {}); });
+$('ovMove').onclick = () => steerOver({move: !state.overlay.moving});
+$('ovForm').onsubmit = e => { e.preventDefault(); steerOver({on: !(state.overlay && state.overlay.on)}); };
+ovSet.forEach(s => s.onchange = () => { s.blur(); steerOver({[s.name]: s.name === 'fade' || s.name === 'key' ? +s.value : s.value}); });
+
 // ---- Music
 const PLAY = '<path d="M7 4.500v15l12-7.500z"/>', PAUSE = '<path d="M8 5v14M16 5v14"/>';
 $('mBack').append(svg('<path d="M18 5v14l-10-7zM6 5v14"/>')); $('mNext').append(svg('<path d="M6 5v14l10-7zM18 5v14"/>'));
@@ -3434,7 +3483,7 @@ function render() {
   renderSections();
   renderScenes(state.streamlabs);
   renderDiscord(state.discord || {status: 'setup'});
-  renderTalk(); renderAir(); renderUpdate(); renderMusic(); renderChat();
+  renderTalk(); renderAir(); renderUpdate(); renderMusic(); renderChat(); renderOver();
   const a = state.audio;
   if (!a.ready) return;
   strips.forEach(s => s.used = false);
